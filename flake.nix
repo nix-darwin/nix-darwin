@@ -71,6 +71,8 @@
 
     checks.aarch64-darwin = jobs.aarch64-darwin.tests // { inherit (jobs.aarch64-darwin.examples) simple; };
 
+    formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
+
     packages = forAllSystems (system: {
       inherit (jobs.${system}.docs) manualHTML manpages optionsJSON;
     } // (nixpkgs.lib.optionalAttrs (nixpkgs.lib.hasSuffix "darwin" system) (let
