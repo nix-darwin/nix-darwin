@@ -72,6 +72,8 @@
 
     checks = forDarwinSystems (system: jobs.${system}.tests // { inherit (jobs.${system}.examples) simple;});
 
+    formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
+
     packages = forAllSystems (system: {
       inherit (jobs.${system}.docs) manualHTML manpages optionsJSON;
     } // (nixpkgs.lib.optionalAttrs (nixpkgs.lib.hasSuffix "darwin" system) (let
