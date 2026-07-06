@@ -41,6 +41,7 @@
   system.defaults.NSGlobalDomain.NSAutomaticQuoteSubstitutionEnabled = false;
   system.defaults.NSGlobalDomain.NSAutomaticSpellingCorrectionEnabled = false;
   system.defaults.NSGlobalDomain.NSAutomaticWindowAnimationsEnabled = false;
+  system.defaults.NSGlobalDomain.NSConvolutionOverride1 = 26.0;
   system.defaults.NSGlobalDomain.NSDisableAutomaticTermination = true;
   system.defaults.NSGlobalDomain.NSDocumentSaveNewDocumentsToCloud = false;
   system.defaults.NSGlobalDomain.NSMenuEnableActionImages = false;
