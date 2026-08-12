@@ -25,6 +25,17 @@ in
     };
     on-window-detected = [
       {
+        # New recommended form: a `test` command string.
+        "if" = ''test %{app-bundle-id} = org.alacritty'';
+        run = [ "layout floating" ];
+      }
+      {
+        # New form with a compound condition.
+        "if" = ''test %{app-bundle-id} = com.google.Chrome || test %{app-bundle-id} = org.mozilla.firefox'';
+        run = "move-node-to-workspace W";
+      }
+      {
+        # Legacy attribute-set form (soft-deprecated, still supported).
         "if" = {
           app-id = "Another.Cool.App";
           during-aerospace-startup = false;
@@ -40,6 +51,7 @@ in
         "if".workspace = "1";
         run = "layout h_accordion";
       }
+      { run = "layout tiling"; }
     ];
     workspace-to-monitor-force-assignment = {
         "1" = 1;
@@ -72,6 +84,12 @@ in
     grep 'alt-k = "focus up"' $conf
     grep 'alt-l = "focus right"' $conf
 
+    # New (recommended) string form of `on-window-detected.*.if`.
+    grep 'if = "test %{app-bundle-id} = org.alacritty"' $conf
+    grep 'run = \["layout floating"\]' $conf
+    grep 'if = "test %{app-bundle-id} = com.google.Chrome || test %{app-bundle-id} = org.mozilla.firefox"' $conf
+    grep 'run = "move-node-to-workspace W"' $conf
+
     grep 'check-further-callbacks = false' $conf
     grep 'run = "move-node-to-workspace m"' $conf
     grep 'app-id = "Another.Cool.App"' $conf
@@ -83,6 +101,13 @@ in
     
     grep 'workspace = "1"' $conf
     grep 'run = "layout h_accordion"' $conf
+
+    # An unconditional rule must not acquire an empty `if` table.
+    ${pkgs.python3}/bin/python3 - "$conf" <<'PY'
+    import sys, tomllib
+    with open(sys.argv[1], "rb") as f:
+        assert {"run": "layout tiling"} in tomllib.load(f)["on-window-detected"]
+    PY
 
     grep '1 = 1' $conf
     grep '2 = "main"' $conf
