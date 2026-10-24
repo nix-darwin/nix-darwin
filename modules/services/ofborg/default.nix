@@ -81,7 +81,6 @@ in
       ];
       environment = {
         RUST_BACKTRACE = "1";
-        NIX_SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
       };
 
       serviceConfig.KeepAlive = true;
