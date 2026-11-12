@@ -58,15 +58,15 @@ in
 
     launchd.daemons.sing-box = {
       serviceConfig = {
-        Label = "io.nekohasekai.sing-box";
+        Label = "org.nixos.sing-box";
         RunAtLoad = true;
         KeepAlive = {
           Crashed = true;
           SuccessfulExit = false;
         };
         WorkingDirectory = "/Library/Application Support/sing-box";
-        StandardErrorPath = "/Library/Logs/io.nekohasekai.sing-box.stderr.log";
-        StandardOutPath = "/Library/Logs/io.nekohasekai.sing-box.stdout.log";
+        StandardErrorPath = "/Library/Logs/org.nixos.sing-box.stderr.log";
+        StandardOutPath = "/Library/Logs/org.nixos.sing-box.stdout.log";
       };
       script = lib.mkMerge [
         (lib.mkBefore ''
