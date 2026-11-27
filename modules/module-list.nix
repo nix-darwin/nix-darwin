@@ -76,6 +76,7 @@
   ./services/github-runner
   ./services/gitlab-runner.nix
   ./services/hercules-ci-agent
+  ./services/hydra/builder.nix
   ./services/ipfs.nix
   ./services/karabiner-elements
   ./services/khd
