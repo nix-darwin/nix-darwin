@@ -64,7 +64,8 @@ EOF
 
 ## update readme so that instructions refer to the version we're cutting (our supported stable version)
 
-sed -i -e "s![0-9][0-9]\.[0-9][0-9]!${version}!g" README.md
+# The Intel compatibility note under Prerequisites must stay on 26.05.
+sed -i -e "/^## Getting started$/,/^## Documentation$/s![0-9][0-9]\.[0-9][0-9]!${version}!g" README.md
 
 git add .
 git commit -m "version: bump to ${major}.${minor}"

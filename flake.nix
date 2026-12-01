@@ -6,8 +6,7 @@
   };
 
   outputs = { self, nixpkgs }: let
-    forAllSystems = nixpkgs.lib.genAttrs [ "aarch64-darwin" "x86_64-darwin" "aarch64-linux" "x86_64-linux" ];
-    forDarwinSystems = nixpkgs.lib.genAttrs [ "aarch64-darwin" "x86_64-darwin" ];
+    forAllSystems = nixpkgs.lib.genAttrs [ "aarch64-darwin" "aarch64-linux" "x86_64-linux" ];
 
     jobs = forAllSystems (system: import ./release.nix {
       inherit nixpkgs system;
@@ -70,7 +69,7 @@
       description = "nix flake init -t nix-darwin";
     };
 
-    checks = forDarwinSystems (system: jobs.${system}.tests // { inherit (jobs.${system}.examples) simple;});
+    checks.aarch64-darwin = jobs.aarch64-darwin.tests // { inherit (jobs.aarch64-darwin.examples) simple; };
 
     packages = forAllSystems (system: {
       inherit (jobs.${system}.docs) manualHTML manpages optionsJSON;
