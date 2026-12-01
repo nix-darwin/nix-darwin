@@ -704,15 +704,9 @@ in
 
     prefix = mkOption {
       type = types.str;
-      default = if pkgs.stdenv.hostPlatform.isAarch64 then "/opt/homebrew" else "/usr/local";
-      defaultText = literalExpression ''
-        if pkgs.stdenv.hostPlatform.isAarch64 then "/opt/homebrew"
-        else "/usr/local"
-      '';
+      default = "/opt/homebrew";
       description = ''
         The Homebrew prefix directory, i.e., the value that {command}`brew --prefix` returns.
-        The default is automatically set based on your system's platform, and should only need
-        to be changed if you manually installed Homebrew in a non-standard location.
       '';
     };
 
