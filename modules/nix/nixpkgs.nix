@@ -188,7 +188,7 @@ in
       type = lib.types.either lib.types.str lib.types.attrs; # TODO utilize lib.systems.parsedPlatform
       default = cfg.hostPlatform;
       example = {
-        system = "x86_64-darwin";
+        system = "aarch64-darwin";
       };
       # Make sure that the final value has all fields for sake of other modules
       # referring to this.
@@ -218,7 +218,7 @@ in
 
     system = lib.mkOption {
       type = lib.types.str;
-      example = "x86_64-darwin";
+      example = "aarch64-darwin";
       default =
         if opt.hostPlatform.isDefined then
           throw ''

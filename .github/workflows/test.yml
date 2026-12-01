@@ -119,9 +119,6 @@ jobs:
           sudo /usr/bin/sed -i.bak \
             's/darwinConfigurations."simple"/darwinConfigurations."'$(scutil --get LocalHostName)'"/g' \
             flake.nix
-          sudo /usr/bin/sed -i.bak \
-            's/nixpkgs.hostPlatform = "aarch64-darwin";/nixpkgs.hostPlatform = "'$(nix eval --expr builtins.currentSystem --impure --raw)'";/' \
-            flake.nix
         popd
         sudo nix run .#darwin-rebuild -- switch \
           --override-input nix-darwin . \

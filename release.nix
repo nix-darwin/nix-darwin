@@ -2,7 +2,7 @@
 # Adapted from https://github.com/NixOS/nixpkgs/blob/e818264fe227ad8861e0598166cf1417297fdf54/pkgs/top-level/release.nix#L11
 , nix-darwin ? { }
 , system ? builtins.currentSystem
-, supportedSystems ? [ "x86_64-darwin" "aarch64-darwin" ]
+, supportedSystems ? [ "aarch64-darwin" ]
 , scrubJobs ? true
 }:
 
