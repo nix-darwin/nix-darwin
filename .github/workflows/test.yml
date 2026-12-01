@@ -4,10 +4,10 @@ on:
   merge_group:
   push:
     branches:
-      - master
+      - nix-darwin-26.11
 
 env:
-  NIXPKGS_BRANCH: nixpkgs-unstable
+  NIXPKGS_BRANCH: nixpkgs-26.11
   NIX_VERSION: 2.24.11
 
 jobs:
