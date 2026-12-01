@@ -29,7 +29,7 @@ assert enableNixpkgsReleaseCheck -> checkRelease lib || throw ''
   using nix-darwin ${nixDarwinVersion.release} with Nixpkgs ${lib.trivial.release}.
 
   On macOS, you should use either the `nixpkgs-unstable` or
-  `nixpkgs-YY.MM-darwin` branches of Nixpkgs. These correspond to the
+  `nixpkgs-YY.MM` branches of Nixpkgs. These correspond to the
   `master` and `nix-darwin-YY.MM` branches of nix-darwin, respectively. Check
   <https://status.nixos.org/> for the currently supported Nixpkgs releases.
 

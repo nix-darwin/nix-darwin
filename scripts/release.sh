@@ -13,14 +13,14 @@ echo "Cutting nix-darwin-${version} release branch"
 git checkout -b "nix-darwin-${version}"
 
 sed -i -e "s!- master!- nix-darwin-${version}!" .github/workflows/test.yml
-sed -i -e "s!NIXPKGS_BRANCH: nixpkgs-unstable!NIXPKGS_BRANCH: nixpkgs-${version}-darwin!" .github/workflows/test.yml
+sed -i -e "s!NIXPKGS_BRANCH: nixpkgs-unstable!NIXPKGS_BRANCH: nixpkgs-${version}!" .github/workflows/test.yml
 
-sed -i -e "s!nixpkgs-unstable!nixpkgs-${version}-darwin!" modules/examples/flake/flake.nix
+sed -i -e "s!nixpkgs-unstable!nixpkgs-${version}!" modules/examples/flake/flake.nix
 sed -i -e "s!github:nix-darwin/nix-darwin/master!github:nix-darwin/nix-darwin/nix-darwin-${version}!" modules/examples/flake/flake.nix
 
 sed -i -e "s!nixpkgs/unstable!nixpkgs/stable!g" modules/nix/nixpkgs.nix
 
-sed -i -e "s!nixpkgs-unstable!nixpkgs-${version}-darwin!" flake.nix
+sed -i -e "s!nixpkgs-unstable!nixpkgs-${version}!" flake.nix
 nix flake lock
 
 cat <<EOF > README.md
