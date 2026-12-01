@@ -60,7 +60,7 @@ Add the following to `flake.nix` in the same folder as `configuration.nix`:
   description = "John's darwin system";
 
   inputs = {
-    # Use `github:NixOS/nixpkgs/nixpkgs-26.11-darwin` to use Nixpkgs 26.11.
+    # Use `github:NixOS/nixpkgs/nixpkgs-26.11` to use Nixpkgs 26.11.
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     # Use `github:nix-darwin/nix-darwin/nix-darwin-26.11` to use Nixpkgs 26.11.
     nix-darwin.url = "github:nix-darwin/nix-darwin/master";
