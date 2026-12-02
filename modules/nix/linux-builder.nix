@@ -4,6 +4,43 @@ with lib;
 
 let
   cfg = config.nix.linux-builder;
+
+  # With `onDemand`, the nix-daemon still connects to `listenPort` (written
+  # into the ssh config below), where a socket-activated proxy job listens.
+  # QEMU forwards the guest's sshd to `vmPort` instead. The approach (launchd
+  # socket activation, stop when idle) follows cpick/nix-rosetta-builder:
+  # https://github.com/cpick/nix-rosetta-builder/blob/50e6070082e0b4fbaf67dd8f346892a1a9ed685c/module.nix
+  # QEMU cannot take over a socket from launchd, hence the proxy, and the idle
+  # check runs on the host so the guest image stays the cached one.
+  listenPort = 31022;
+  vmPort = 31023;
+
+  builderJob = "system/${config.launchd.daemons.linux-builder.serviceConfig.Label}";
+  activityFile = "${cfg.workingDirectory}/last-activity";
+  onDemandLog = "/var/log/linux-builder-on-demand.log";
+
+  # True while the builder job runs. Only the job's own top-level `state`
+  # (one tab deep); nested entries in `launchctl print` have states too.
+  isRunning = ''
+    is_running() {
+      /bin/launchctl print ${builderJob} 2>/dev/null \
+        | /usr/bin/awk '/^\tstate = running/ { f = 1 } END { exit !f }'
+    }
+  '';
+
+  # Only QEMU's arguments change, so the guest system stays the one the
+  # binary cache has. Loopback only, as nixpkgs' default forward since
+  # NixOS/nixpkgs#582263: the proxy is the way in.
+  onDemandGuestModule = { lib, ... }: {
+    virtualisation.forwardPorts = lib.mkForce [
+      {
+        from = "host";
+        host.address = "127.0.0.1";
+        host.port = vmPort;
+        guest.port = 22;
+      }
+    ];
+  };
 in
 
 {
@@ -21,7 +58,7 @@ in
       apply = pkg: pkg.override (old: {
         # the linux-builder package requires `modules` as an argument, so it's
         # always non-null.
-        modules = old.modules ++ [ cfg.config ];
+        modules = old.modules ++ [ cfg.config ] ++ optional cfg.onDemand onDemandGuestModule;
       });
       description = ''
         This option specifies the Linux builder to use.
@@ -157,6 +194,35 @@ in
       rebuilds. You can enable this if you don't want your builder to accumulate
       state.
     '';
+
+    onDemand = mkOption {
+      type = types.bool;
+      default = false;
+      description = ''
+        Whether to run the builder only while it is used.
+
+        By default the builder VM starts at boot and keeps running, holding the
+        memory it once touched. With this option it is started by the first build
+        that needs it: a socket-activated launchd job listens on port ${toString listenPort},
+        starts the VM, waits for its sshd and passes the connection on to QEMU, which
+        then listens on 127.0.0.1:${toString vmPort}. That build waits for the boot.
+        After {option}`nix.linux-builder.onDemandIdleMinutes` without a connection
+        to the VM, it is stopped again.
+
+        This sets the builder's `virtualisation.forwardPorts`. Both jobs log to
+        {file}`${onDemandLog}`.
+      '';
+    };
+
+    onDemandIdleMinutes = mkOption {
+      type = types.ints.positive;
+      default = 180;
+      example = 15;
+      description = ''
+        With {option}`nix.linux-builder.onDemand`, the number of minutes without a
+        connection to the builder after which it is stopped.
+      '';
+    };
   };
 
   config = mkMerge [
@@ -203,9 +269,66 @@ in
         '';
 
         serviceConfig = {
-          KeepAlive = true;
-          RunAtLoad = true;
+          KeepAlive = !cfg.onDemand;
+          RunAtLoad = !cfg.onDemand;
           WorkingDirectory = cfg.workingDirectory;
+        };
+      };
+
+      # One process per connection (inetd mode); stdin/stdout are the client
+      # socket, so nothing may be printed to stdout before the pipe. Runs as
+      # root for the kickstart; the pipe itself runs as nobody.
+      launchd.daemons.linux-builder-proxy = mkIf cfg.onDemand {
+        script = ''
+          set -u
+          ${isRunning}
+          /usr/bin/touch ${activityFile}
+          if ! is_running; then
+            echo "$(/bin/date '+%F %T') proxy: starting the VM" >&2
+            /bin/launchctl kickstart ${builderJob} >&2 || exit 1
+          fi
+          for _ in $(/usr/bin/seq 60); do
+            if /usr/bin/ssh-keyscan -T 2 -p ${toString vmPort} 127.0.0.1 >/dev/null 2>&1; then
+              exec /usr/bin/sudo -u nobody /usr/bin/nc 127.0.0.1 ${toString vmPort}
+            fi
+            /bin/sleep 2
+          done
+          echo "$(/bin/date '+%F %T') proxy: no sshd on :${toString vmPort} after 120 s" >&2
+          exit 1
+        '';
+        serviceConfig = {
+          inetdCompatibility.Wait = false;
+          Sockets.Listener = {
+            SockNodeName = "127.0.0.1";
+            SockServiceName = toString listenPort;
+            SockFamily = "IPv4";
+          };
+          StandardErrorPath = onDemandLog;
+        };
+      };
+
+      # Every minute: an open connection to the VM counts as activity (builds
+      # hold theirs for their whole run); after onDemandIdleMinutes without
+      # one, stop the VM. launchd ends QEMU together with the job.
+      launchd.daemons.linux-builder-idle = mkIf cfg.onDemand {
+        script = ''
+          set -u
+          ${isRunning}
+          is_running || exit 0
+          if /usr/sbin/netstat -an -p tcp | /usr/bin/awk -v p=127.0.0.1.${toString vmPort} \
+              '($4 == p || $5 == p) && $6 == "ESTABLISHED" { f = 1 } END { exit !f }'; then
+            /usr/bin/touch ${activityFile}
+            exit 0
+          fi
+          last=$(/usr/bin/stat -f %m ${activityFile} 2>/dev/null || echo 0)
+          if (( $(/bin/date +%s) - last >= ${toString (cfg.onDemandIdleMinutes * 60)} )); then
+            echo "$(/bin/date '+%F %T') idle: no connection for ${toString cfg.onDemandIdleMinutes} min, stopping the VM" >&2
+            /bin/launchctl kill SIGTERM ${builderJob} >&2
+          fi
+        '';
+        serviceConfig = {
+          StartInterval = 60;
+          StandardErrorPath = onDemandLog;
         };
       };
 
@@ -214,7 +337,7 @@ in
           User builder
           Hostname localhost
           HostKeyAlias linux-builder
-          Port 31022
+          Port ${toString listenPort}
           IdentityFile /etc/nix/builder_ed25519
       '';
 
