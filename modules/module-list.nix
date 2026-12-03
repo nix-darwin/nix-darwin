@@ -106,6 +106,7 @@
   ./services/wg-quick.nix
   ./services/xquartz.nix
   ./services/yabai
+  ./services/yggdrasil.nix
   ./services/nextdns
   ./services/jankyborders
   ./programs/_1password.nix
