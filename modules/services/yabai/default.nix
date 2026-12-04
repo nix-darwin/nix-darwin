@@ -49,9 +49,9 @@ in
       example = literalExpression ''
         {
           focus_follows_mouse = "autoraise";
-          mouse_follows_focus = "off";
+          mouse_follows_focus = false;
           window_placement    = "second_child";
-          window_opacity      = "off";
+          window_opacity      = false;
           top_padding         = 36;
           bottom_padding      = 10;
           left_padding        = 10;
