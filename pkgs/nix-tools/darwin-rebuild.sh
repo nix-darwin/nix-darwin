@@ -21,7 +21,7 @@ showSyntax() {
   echo "               [{--switch-generation | -G} generation] [--verbose...] [-v...]" >&2
   echo "               [-Q] [{--max-jobs | -j} number] [--cores number] [--dry-run]" >&2
   echo "               [--keep-going | -k] [--keep-failed | -K] [--fallback] [--show-trace]" >&2
-  echo "               [--print-build-logs | -L] [--impure] [-I path]" >&2
+  echo "               [--print-build-logs | -L] [--impure] [-I path] [--sudo]" >&2
   echo "               [--option name value] [--arg name value] [--argstr name value]" >&2
   echo "               [--no-flake | [--flake flake]" >&2
   echo "                             [--commit-lock-file] [--recreate-lock-file]" >&2
@@ -42,6 +42,7 @@ profile=@profile@
 action=
 flake=
 noFlake=
+useSudo=
 
 while [ $# -gt 0 ]; do
   i=$1; shift 1
@@ -88,6 +89,9 @@ while [ $# -gt 0 ]; do
     --no-flake)
       noFlake=1
       ;;
+    --sudo)
+      useSudo=1
+      ;;
     -L|-vL|--print-build-logs|--impure|--recreate-lock-file|--no-update-lock-file|--no-write-lock-file|--no-registries|--commit-lock-file|--refresh)
       extraLockFlags+=("$i")
       ;;
@@ -124,7 +128,6 @@ while [ $# -gt 0 ]; do
       fi
       if [ "$1" != system ]; then
         profile="/nix/var/nix/profiles/system-profiles/$1"
-        mkdir -p -m 0755 "$(dirname "$profile")"
       fi
       shift 1
       ;;
@@ -146,9 +149,29 @@ done
 
 if [ -z "$action" ]; then showSyntax; fi
 
-if [[ $action =~ ^switch|activate|rollback|check$ && $(id -u) -ne 0 ]]; then
-  printf >&2 '%s: system activation must now be run as root\n' "$0"
+# Only escalate via sudo(8) if we are not already root.
+if [[ $(id -u) -eq 0 ]]; then
+  useSudo=
+fi
+
+# Run command with root privileges via sudo(8) if `--sudo` was given.
+# sudo resets environment and `$HOME` (`-H`, see above), so pass necessary vars.
+runPrivileged() {
+  if [[ -n $useSudo ]]; then
+    sudo -H -- /usr/bin/env \
+      PATH="$PATH" NIX_PATH="$NIX_PATH" NIX_REMOTE="$NIX_REMOTE" "$@"
+  else
+    "$@"
+  fi
+}
+
+if [[ $action =~ ^(switch|activate|rollback|check)$ && $(id -u) -ne 0 && -z $useSudo ]]; then
+  printf >&2 '%s: system activation must now be run as root (or pass --sudo)\n' "$0"
   exit 1
+fi
+
+if [[ $action =~ ^(switch|rollback)$ && $profile != "@profile@" ]]; then
+  runPrivileged mkdir -p -m 0755 "$(dirname "$profile")"
 fi
 
 flakeFlags=(--extra-experimental-features 'nix-command flakes')
@@ -201,11 +224,12 @@ if [ "$action" = switch ] || [ "$action" = build ] || [ "$action" = check ] || [
   fi
 fi
 
-if [ "$action" = list ] || [ "$action" = rollback ]; then
+if [ "$action" = list ]; then
   nix-env -p "$profile" "${extraProfileFlags[@]}"
 fi
 
 if [ "$action" = rollback ]; then
+  runPrivileged nix-env -p "$profile" "${extraProfileFlags[@]}"
   systemConfig="$(cat $profile/systemConfig)"
 fi
 
@@ -216,11 +240,11 @@ fi
 if [ -z "$systemConfig" ]; then exit 0; fi
 
 if [ "$action" = switch ]; then
-  nix-env -p "$profile" --set "$systemConfig"
+  runPrivileged nix-env -p "$profile" --set "$systemConfig"
 fi
 
 if [ "$action" = switch ] || [ "$action" = activate ] || [ "$action" = rollback ]; then
-  "$systemConfig/activate"
+  runPrivileged "$systemConfig/activate"
 fi
 
 if [ "$action" = changelog ]; then
@@ -228,6 +252,5 @@ if [ "$action" = changelog ]; then
 fi
 
 if [ "$action" = check ]; then
-  export checkActivation=1
-  "$systemConfig/activate"
+  runPrivileged env checkActivation=1 "$systemConfig/activate"
 fi

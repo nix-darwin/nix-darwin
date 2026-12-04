@@ -38,6 +38,7 @@ _arguments \
   '*--argstr[pass a string]:Name:_nix_complete_function_arg:String: '\
   '--list-generations[Print a list of all generations in the active profile]'\
   '--rollback[Roll back to the previous configuration]'\
+  '--sudo[Use sudo for the steps that require root privileges]'\
   {--switch-generation,-G}'[Activate specified generation]'\
   '(--profile-name -p)'{--profile-name,-p}'[Profile to use to track current and previous system configurations]:Profile:_nix_profiles'\
   '1:: :->subcmds' && return 0
