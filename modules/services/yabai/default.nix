@@ -5,9 +5,11 @@ with lib;
 let
   cfg = config.services.yabai;
 
+  toYabaiConfigVal = v: if isBool v then if v then "on" else "off" else toString v;
+
   toYabaiConfig = opts:
     concatStringsSep "\n" (mapAttrsToList
-      (p: v: "yabai -m config ${p} ${toString v}")
+      (p: v: "yabai -m config ${p} ${toYabaiConfigVal v}")
       opts);
 
   configFile = mkIf (cfg.config != { } || cfg.extraConfig != "")
