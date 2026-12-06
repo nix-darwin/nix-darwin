@@ -229,3 +229,14 @@ goes out of sync.
 Feel free to contact us on Matrix if you have questions:
 * **User support:** [#macos:nixos.org](https://matrix.to/#/#macos:nixos.org)
 * **Development discussion:** [#nix-darwin-dev:nixos.org](https://matrix.to/#/#nix-darwin-dev:nixos.org)
+
+### Backports
+
+Stable branches accept non-breaking changes. Changes should land on `master`
+first.
+
+To request a backport, add the `backport nix-darwin-YY.MM` label to the original
+PR, for example `backport nix-darwin-26.11`. The label can be added before or
+after merging. Once the PR is merged into `master`, the backport workflow opens
+a PR targeting the named stable branch. Review and test the backport before
+merging it.
