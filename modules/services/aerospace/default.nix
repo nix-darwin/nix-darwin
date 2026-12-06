@@ -99,37 +99,54 @@ in
               type = listOf (submodule {
                 options = {
                   "if" = lib.mkOption {
-                    type = submodule {
-                      options = {
-                        app-id = lib.mkOption {
-                          type = nullOr str;
-                          default = null;
-                          description = "The application ID to match (optional).";
+                    type = nullOr (oneOf [
+                      # The recommended form (version >= 0.21.0-Beta)
+                      str
+                      # The legacy attribute-set form (`if.*` keys)
+                      (submodule {
+                        options = {
+                          app-id = lib.mkOption {
+                            type = nullOr str;
+                            default = null;
+                            description = "The application ID to match (optional).";
+                          };
+                          workspace = lib.mkOption {
+                            type = nullOr str;
+                            default = null;
+                            description = "The workspace name to match (optional).";
+                          };
+                          window-title-regex-substring = lib.mkOption {
+                            type = nullOr str;
+                            default = null;
+                            description = "Substring to match in the window title (optional).";
+                          };
+                          app-name-regex-substring = lib.mkOption {
+                            type = nullOr str;
+                            default = null;
+                            description = "Regex substring to match the app name (optional).";
+                          };
+                          during-aerospace-startup = lib.mkOption {
+                            type = nullOr bool;
+                            default = null;
+                            description = "Whether to match during aerospace startup (optional).";
+                          };
                         };
-                        workspace = lib.mkOption {
-                          type = nullOr str;
-                          default = null;
-                          description = "The workspace name to match (optional).";
-                        };
-                        window-title-regex-substring = lib.mkOption {
-                          type = nullOr str;
-                          default = null;
-                          description = "Substring to match in the window title (optional).";
-                        };
-                        app-name-regex-substring = lib.mkOption {
-                          type = nullOr str;
-                          default = null;
-                          description = "Regex substring to match the app name (optional).";
-                        };
-                        during-aerospace-startup = lib.mkOption {
-                          type = nullOr bool;
-                          default = null;
-                          description = "Whether to match during aerospace startup (optional).";
-                        };
-                      };
-                    };
-                    default = { };
-                    description = "Conditions for detecting a window.";
+                      })
+                    ]);
+                    default = null;
+                    example = ''test %{app-bundle-id} = com.apple.systempreferences'';
+                    description = ''
+                      Condition that a detected window must match for the commands to run.
+
+                      The recommended form is a command string, for example
+                      `"test %{app-bundle-id} = com.apple.systempreferences"`. See
+                      <link xlink:href="https://nikitabobko.github.io/AeroSpace/guide#on-window-detected-callback"/>
+                      for details.
+
+                      The legacy attribute-set form is still supported but
+                      soft-deprecated by AeroSpace. See
+                      <link xlink:href="https://nikitabobko.github.io/AeroSpace/guide#legacy-on-window-detected-syntax"/>.
+                    '';
                   };
                   check-further-callbacks = lib.mkOption {
                     type = nullOr bool;
@@ -146,13 +163,7 @@ in
               default = [ ];
               example = [
                 {
-                  "if" = {
-                    app-id = "Another.Cool.App";
-                    workspace = "cool-workspace";
-                    window-title-regex-substring = "Title";
-                    app-name-regex-substring = "CoolApp";
-                    during-aerospace-startup = false;
-                  };
+                  "if" = ''test %{app-bundle-id} = com.apple.systempreferences'';
                   check-further-callbacks = false;
                   run = ["move-node-to-workspace m" "resize-node"];
                 }
