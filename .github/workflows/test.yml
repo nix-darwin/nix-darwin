@@ -59,6 +59,7 @@ jobs:
         sudo /usr/bin/sed -i.bak \
           "s/# programs.fish.enable = true;/ \
             imports = [ \
+              <darwin\/tests\/activation-scripts.nix> \
               ({ options, ... }: { \
                 nix.settings.access-tokens = [ \"github.com=\${{ secrets.GITHUB_TOKEN }}\" ]; \
                 environment.etc.\"nix\/nix.conf\".knownSha256Hashes = [ \"$nixConfHash\" ]; \
@@ -85,7 +86,9 @@ jobs:
         sudo darwin-rebuild check
         test "$(readlink /run/current-system)" = "$currentSystem"
 
-        sudo darwin-rebuild switch
+        sudo darwin-rebuild switch > switch.log
+        diff -u <(printf 'hook %s\n' preActivation extraActivation postActivation) \
+          <(grep '^hook ' switch.log)
 
         hello
     - name: Test uninstallation of nix-darwin
