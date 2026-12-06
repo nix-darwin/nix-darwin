@@ -112,7 +112,10 @@ in
         exit 2
       fi
 
-      ${cfg.activationScripts.preActivation.text}
+      if [[ ''${checkActivation:-} != 1 ]]; then
+        : # The pre-activation hook may be empty.
+        ${cfg.activationScripts.preActivation.text}
+      fi
 
       ${cfg.activationScripts.checks.text}
 

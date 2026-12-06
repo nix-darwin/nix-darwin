@@ -84,7 +84,7 @@ jobs:
 
         currentSystem=$(readlink /run/current-system)
         sudo darwin-rebuild check > check.log
-        grep -Fx 'hook checks' check.log
+        diff -u <(echo 'hook checks') <(grep '^hook ' check.log)
         test "$(readlink /run/current-system)" = "$currentSystem"
 
         sudo darwin-rebuild switch > switch.log
