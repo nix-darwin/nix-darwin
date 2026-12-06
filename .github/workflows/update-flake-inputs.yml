@@ -8,13 +8,21 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: update-flake-inputs
-  cancel-in-progress: false
-
 jobs:
   update:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - branch: master
+            suffix: ""
+          - branch: nix-darwin-26.11
+            suffix: "-26.11"
+    concurrency:
+      # Share the group with manual runs from the release branch.
+      group: update-flake-inputs${{ matrix.suffix }}
+      cancel-in-progress: false
     steps:
       - name: Create app token
         id: app-token
@@ -24,7 +32,7 @@ jobs:
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
       - uses: actions/checkout@v4
         with:
-          ref: master
+          ref: ${{ matrix.branch }}
       - uses: cachix/install-nix-action@v30
 
       - name: Update flake inputs
@@ -32,6 +40,6 @@ jobs:
         with:
           token: ${{ steps.app-token.outputs.token }}
           commit-msg: "flake: update inputs"
-          branch: ci/flake-update
+          branch: ci/flake-update${{ matrix.suffix }}
           auto-merge: true
           merge-method: merge
