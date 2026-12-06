@@ -145,6 +145,7 @@ in
   tests.nixpkgs-config-allow-unfree = makeTestWith {
     useSharedPkgs = false;
   } ./tests/nixpkgs-config-allow-unfree.nix;
+  tests.power-ups-modes = makeTest ./tests/power-ups-modes.nix;
   tests.programs-1password = makeTest ./tests/programs-1password.nix;
   tests.programs-devenv = makeTest ./tests/programs-devenv.nix;
   tests.programs-direnv = makeTest ./tests/programs-direnv.nix;
