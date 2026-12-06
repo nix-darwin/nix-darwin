@@ -81,9 +81,10 @@ in
         ];
 
     system.activationScripts.script.text = ''
-      #!/usr/bin/env -i ${stdenv.shell}
+      #!/usr/bin/env -iS checkActivation=''${checkActivation} ${stdenv.shell}
       # shellcheck shell=bash
       # shellcheck disable=SC2096
+      # env -S copies darwin-rebuild's check flag into the otherwise empty environment.
 
       set -e
       set -o pipefail

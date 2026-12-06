@@ -81,6 +81,10 @@ jobs:
           "s/pkgs.vim/pkgs.hello/" \
           /etc/nix-darwin/configuration.nix
 
+        currentSystem=$(readlink /run/current-system)
+        sudo darwin-rebuild check
+        test "$(readlink /run/current-system)" = "$currentSystem"
+
         sudo darwin-rebuild switch
 
         hello
