@@ -83,11 +83,12 @@ jobs:
           /etc/nix-darwin/configuration.nix
 
         currentSystem=$(readlink /run/current-system)
-        sudo darwin-rebuild check
+        sudo darwin-rebuild check > check.log
+        grep -Fx 'hook checks' check.log
         test "$(readlink /run/current-system)" = "$currentSystem"
 
         sudo darwin-rebuild switch > switch.log
-        diff -u <(printf 'hook %s\n' preActivation extraActivation postActivation) \
+        diff -u <(printf 'hook %s\n' preActivation checks extraActivation postActivation) \
           <(grep '^hook ' switch.log)
 
         hello

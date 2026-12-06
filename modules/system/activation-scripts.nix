@@ -115,6 +115,12 @@ in
       ${cfg.activationScripts.preActivation.text}
 
       ${cfg.activationScripts.checks.text}
+
+      if [[ ''${checkActivation:-} == 1 ]]; then
+        echo 'ok' >&2
+        exit 0
+      fi
+
       ${cfg.activationScripts.createRun.text}
       ${cfg.activationScripts.extraActivation.text}
       ${cfg.activationScripts.groups.text}
