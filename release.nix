@@ -93,6 +93,7 @@ in {
   tests.activation-scripts = makeTest ./tests/activation-scripts.nix;
   tests.autossh = makeTest ./tests/autossh.nix;
   tests.environment-apple-developer-tools = makeTest ./tests/environment-apple-developer-tools.nix;
+  tests.environment-etc = makeTest ./tests/environment-etc.nix;
   tests.environment-path = makeTest ./tests/environment-path.nix;
   tests.environment-terminfo = makeTest ./tests/environment-terminfo.nix;
   tests.homebrew = makeTest ./tests/homebrew.nix;
@@ -108,6 +109,7 @@ in {
   tests.nix-enable = makeTest ./tests/nix-enable.nix;
   tests.nixpkgs-overlays = makeTestWith { useSharedPkgs = false; } ./tests/nixpkgs-overlays.nix;
   tests.nixpkgs-config-allow-unfree = makeTestWith { useSharedPkgs = false; } ./tests/nixpkgs-config-allow-unfree.nix;
+  tests.power-ups-modes = makeTest ./tests/power-ups-modes.nix;
   tests.programs-1password = makeTest ./tests/programs-1password.nix;
   tests.programs-devenv = makeTest ./tests/programs-devenv.nix;
   tests.programs-direnv = makeTest ./tests/programs-direnv.nix;

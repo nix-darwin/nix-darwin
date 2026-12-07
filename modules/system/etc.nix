@@ -105,7 +105,7 @@ in
           mkdir -p "$etcDir"
         fi
 
-        if [[ -e $etcFile ]]; then
+        if [[ -e $etcFile || -L $etcFile ]]; then
           if [[ $(readlink -- "$etcFile") == "$etcStaticFile" ]]; then
             continue
           else
@@ -122,7 +122,7 @@ in
         # Delete stale links into /etc/static.
         if [[
           $(readlink -- "$etcFile") == "$etcStaticFile"
-          && ! -e $etcStaticFile
+          && ! -e $etcStaticFile && ! -L $etcStaticFile
         ]]; then
           rm "$etcFile"
         fi
