@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.services.openssh;
@@ -6,7 +11,12 @@ let
   hostKeyOpts = {
     options = {
       type = lib.mkOption {
-        type = lib.types.enum [ "dsa" "ecdsa" "ed25519" "rsa" ];
+        type = lib.types.enum [
+          "dsa"
+          "ecdsa"
+          "ed25519"
+          "rsa"
+        ];
         description = ''
           Key type passed to `ssh-keygen -t`.
         '';
@@ -41,14 +51,14 @@ let
     };
   };
 
-  hostKeysConfig = lib.concatMapStringsSep "\n"
-    (k: "HostKey ${k.path}")
-    cfg.hostKeys;
+  hostKeysConfig = lib.concatMapStringsSep "\n" (k: "HostKey ${k.path}") cfg.hostKeys;
 
-  keygenScript = lib.concatMapStrings (k:
+  keygenScript = lib.concatMapStrings (
+    k:
     let
       escapedPath = lib.escapeShellArg k.path;
-    in ''
+    in
+    ''
       if ! [[ -s ${escapedPath} ]]; then
         if ! [[ -L ${escapedPath} ]]; then
           rm -f ${escapedPath}
@@ -66,7 +76,8 @@ let
         chmod 0755 "$(dirname ${escapedPath})"
         ${lib.getExe' pkgs.openssh "ssh-keygen"} "''${keygenArgs[@]}"
       fi
-    '') cfg.hostKeys;
+    ''
+  ) cfg.hostKeys;
 in
 {
   options = {
@@ -93,9 +104,18 @@ in
       hostKeys = lib.mkOption {
         type = lib.types.listOf (lib.types.submodule hostKeyOpts);
         default = [
-          { type = "rsa"; path = "/etc/ssh/ssh_host_rsa_key"; }
-          { type = "ecdsa"; path = "/etc/ssh/ssh_host_ecdsa_key"; }
-          { type = "ed25519"; path = "/etc/ssh/ssh_host_ed25519_key"; }
+          {
+            type = "rsa";
+            path = "/etc/ssh/ssh_host_rsa_key";
+          }
+          {
+            type = "ecdsa";
+            path = "/etc/ssh/ssh_host_ecdsa_key";
+          }
+          {
+            type = "ed25519";
+            path = "/etc/ssh/ssh_host_ed25519_key";
+          }
         ];
         description = ''
           SSH host key declarations. Each entry specifies a key type and path.
@@ -110,24 +130,29 @@ in
 
   config = {
     # We don't use `systemsetup -setremotelogin` as it requires Full Disk Access
-    system.activationScripts.launchd.text = lib.mkIf (cfg.enable != null) (if cfg.enable then ''
-      if [[ "$(systemsetup -getremotelogin | sed 's/Remote Login: //')" == "Off" ]]; then
-        launchctl enable system/com.openssh.sshd
-        launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist
-      fi
-    '' else ''
-      if [[ "$(systemsetup -getremotelogin | sed 's/Remote Login: //')" == "On" ]]; then
-        launchctl bootout system/com.openssh.sshd
-        launchctl disable system/com.openssh.sshd
-      fi
-    '');
+    system.activationScripts.launchd.text = lib.mkIf (cfg.enable != null) (
+      if cfg.enable then
+        ''
+          if [[ "$(systemsetup -getremotelogin | sed 's/Remote Login: //')" == "Off" ]]; then
+            launchctl enable system/com.openssh.sshd
+            launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist
+          fi
+        ''
+      else
+        ''
+          if [[ "$(systemsetup -getremotelogin | sed 's/Remote Login: //')" == "On" ]]; then
+            launchctl bootout system/com.openssh.sshd
+            launchctl disable system/com.openssh.sshd
+          fi
+        ''
+    );
 
-    environment.etc."ssh/sshd_config.d/099-host-keys.conf" = lib.mkIf (cfg.hostKeys != []) {
+    environment.etc."ssh/sshd_config.d/099-host-keys.conf" = lib.mkIf (cfg.hostKeys != [ ]) {
       text = hostKeysConfig;
     };
 
     environment.etc."ssh/sshd_config.d/100-nix-darwin.conf".text = cfg.extraConfig;
 
-    system.activationScripts.openssh.text = lib.mkIf (cfg.hostKeys != []) keygenScript;
+    system.activationScripts.openssh.text = lib.mkIf (cfg.hostKeys != [ ]) keygenScript;
   };
 }
