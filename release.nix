@@ -163,6 +163,9 @@ in
   tests.services-ofborg = makeTest ./tests/services-ofborg.nix;
   tests.services-offlineimap = makeTest ./tests/services-offlineimap.nix;
   tests.services-openssh = makeTest ./tests/services-openssh.nix;
+  tests.services-openssh-allowusers-null = makeTest ./tests/services-openssh-allowusers-null.nix;
+  tests.services-openssh-allowusers-all = makeTest ./tests/services-openssh-allowusers-all.nix;
+  tests.services-openssh-allowusers-list = makeTest ./tests/services-openssh-allowusers-list.nix;
   tests.services-privoxy = makeTest ./tests/services-privoxy.nix;
   tests.services-redis = makeTest ./tests/services-redis.nix;
   tests.services-skhd = makeTest ./tests/services-skhd.nix;
