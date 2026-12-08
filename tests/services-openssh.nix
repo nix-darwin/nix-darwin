@@ -1,7 +1,13 @@
-{ config, ... }:
+{ config, pkgs, ... }:
 
 {
   services.openssh.enable = true;
+  services.openssh.prependConfig = ''
+    KexAlgorithms mlkem768x25519-sha256
+  '';
+  environment.etc."ssh/sshd_config.d/100-macos.conf".text = ''
+    KexAlgorithms ^ecdh-sha2-nistp256
+  '';
   services.openssh.extraConfig = ''
     StreamLocalBindUnlink yes
   '';
@@ -11,8 +17,9 @@
   ];
 
   test = ''
-    echo >&2 "checking for StreamLocalBindUnlink in /etc/ssh/sshd_config.d/100-nix-darwin.conf"
-    grep 'StreamLocalBindUnlink yes' ${config.out}/etc/ssh/sshd_config.d/100-nix-darwin.conf
+    ${pkgs.openssh}/bin/sshd -G -f /dev/stdin <<< 'Include ${config.out}/etc/ssh/sshd_config.d/*' > sshd-config
+    grep -Fxi 'KexAlgorithms mlkem768x25519-sha256' sshd-config
+    grep -Fxi 'StreamLocalBindUnlink yes' sshd-config
 
     echo >&2 "checking for HostKey directives in /etc/ssh/sshd_config.d/099-host-keys.conf"
     grep 'HostKey /etc/ssh/custom_host_ed25519_key' ${config.out}/etc/ssh/sshd_config.d/099-host-keys.conf
