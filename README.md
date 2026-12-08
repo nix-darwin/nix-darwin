@@ -205,6 +205,20 @@ Let's make Nix on macOS awesome!
 
 Don't hesitate to contribute modules or open an issue.
 
+Before submitting a pull request, run `nix fmt` from the repository root
+to format Nix files. CI checks formatting as part of `nix flake check`.
+On Apple silicon, you can run just the formatting check with
+
+```bash
+nix build --no-link -L .#checks.aarch64-darwin.nix-fmt
+```
+
+To skip treewide formatting commits in `git blame`, run
+
+```bash
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
 To build your configuration with local changes you can run this. This
 flag can also be used to override darwin-config or nixpkgs, for more
 information on the `-I` flag look at the nix-build [manpage](https://nixos.org/manual/nix/stable/command-ref/nix-build.html).
