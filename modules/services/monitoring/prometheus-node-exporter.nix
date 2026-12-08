@@ -27,13 +27,6 @@ in
       "prometheus"
       "exporters"
       "node"
-      "openFirewall"
-    ] "No nix-darwin equivalent to this NixOS option.")
-    (mkRemovedOptionModule [
-      "services"
-      "prometheus"
-      "exporters"
-      "node"
       "firewallFilter"
     ] "No nix-darwin equivalent to this NixOS option.")
     (mkRemovedOptionModule [
@@ -93,6 +86,14 @@ in
           Collectors to disable from the list of collectors that are [enabled by default](https://github.com/prometheus/node_exporter#enabled-by-default).
         '';
       };
+
+      openFirewall = mkOption {
+        type = types.bool;
+        default = false;
+        description = ''
+          Allow the exporter to accept incoming connections through the application firewall.
+        '';
+      };
     };
   };
 
@@ -138,5 +139,7 @@ in
           UserName = "_prometheus-node-exporter";
         };
     };
+
+    networking.applicationFirewall.allowApps = lib.mkIf cfg.openFirewall [ cfg.package ];
   };
 }
