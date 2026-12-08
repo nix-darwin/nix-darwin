@@ -6,8 +6,16 @@
     StreamLocalBindUnlink yes
   '';
   services.openssh.hostKeys = [
-    { type = "ed25519"; path = "/etc/ssh/custom_host_ed25519_key"; comment = "my-host"; }
-    { type = "rsa"; path = "/etc/ssh/custom_host_rsa_key"; bits = 4096; }
+    {
+      type = "ed25519";
+      path = "/etc/ssh/custom_host_ed25519_key";
+      comment = "my-host";
+    }
+    {
+      type = "rsa";
+      path = "/etc/ssh/custom_host_rsa_key";
+      bits = 4096;
+    }
   ];
 
   test = ''

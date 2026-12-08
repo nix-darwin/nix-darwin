@@ -26,12 +26,12 @@ in
     on-window-detected = [
       {
         # New recommended form: a `test` command string.
-        "if" = ''test %{app-bundle-id} = org.alacritty'';
+        "if" = "test %{app-bundle-id} = org.alacritty";
         run = [ "layout floating" ];
       }
       {
         # New form with a compound condition.
-        "if" = ''test %{app-bundle-id} = com.google.Chrome || test %{app-bundle-id} = org.mozilla.firefox'';
+        "if" = "test %{app-bundle-id} = com.google.Chrome || test %{app-bundle-id} = org.mozilla.firefox";
         run = "move-node-to-workspace W";
       }
       {
@@ -54,12 +54,15 @@ in
       { run = "layout tiling"; }
     ];
     workspace-to-monitor-force-assignment = {
-        "1" = 1;
-        "2" = "main";
-        "3" = "secondary";
-        "4" = "built-in";
-        "5" = "^built-in retina display$";
-        "6" = [ "secondary" "dell" ];
+      "1" = 1;
+      "2" = "main";
+      "3" = "secondary";
+      "4" = "built-in";
+      "5" = "^built-in retina display$";
+      "6" = [
+        "secondary"
+        "dell"
+      ];
     };
   };
 
@@ -98,7 +101,7 @@ in
     grep 'run = "layout floating"' $conf
     grep 'app-name-regex-substring = "finder|calendar"' $conf
     (! grep 'window-title-regex-substring' $conf)
-    
+
     grep 'workspace = "1"' $conf
     grep 'run = "layout h_accordion"' $conf
 

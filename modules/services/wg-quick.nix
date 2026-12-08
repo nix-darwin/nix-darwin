@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 with lib;
 
@@ -28,8 +33,7 @@ let
       presharedKeyFile = mkOption {
         type = types.nullOr types.str;
         default = null;
-        description =
-          "Optional, path to file containing the pre-shared key for this peer.";
+        description = "Optional, path to file containing the pre-shared key for this peer.";
       };
 
       publicKey = mkOption {
@@ -51,8 +55,7 @@ let
       autostart = mkOption {
         type = types.bool;
         default = true;
-        description =
-          "Whether to bring up this interface automatically during boot.";
+        description = "Whether to bring up this interface automatically during boot.";
       };
 
       dns = mkOption {
@@ -70,8 +73,7 @@ let
       mtu = mkOption {
         type = types.nullOr types.int;
         default = null;
-        description =
-          "MTU to set for this interface, automatically set if not specified";
+        description = "MTU to set for this interface, automatically set if not specified";
       };
 
       peers = mkOption {
@@ -123,74 +125,93 @@ let
     };
   };
 
-  generateInterfaceScript = name: text:
-    ((pkgs.writeShellScriptBin name text) + "/bin/${name}");
+  generateInterfaceScript = name: text: ((pkgs.writeShellScriptBin name text) + "/bin/${name}");
 
-  generatePostUpPSKText = name: interfaceOpt:
-    map (peer:
+  generatePostUpPSKText =
+    name: interfaceOpt:
+    map (
+      peer:
       optionalString (peer.presharedKeyFile != null) ''
         wg set $(cat /var/run/wireguard/${name}.name) peer ${peer.publicKey} preshared-key ${peer.presharedKeyFile}
-      '') interfaceOpt.peers;
+      ''
+    ) interfaceOpt.peers;
 
-  generatePostUpText = name: interfaceOpt:
+  generatePostUpText =
+    name: interfaceOpt:
     (optionalString (interfaceOpt.privateKeyFile != null) ''
       wg set $(cat /var/run/wireguard/${name}.name) private-key ${interfaceOpt.privateKeyFile}
-    '') + (concatStrings (generatePostUpPSKText name interfaceOpt))
+    '')
+    + (concatStrings (generatePostUpPSKText name interfaceOpt))
     + interfaceOpt.postUp;
 
-  generateInterfacePostUp = name: interfaceOpt:
-    generateInterfaceScript "postUp.sh" (generatePostUpText name interfaceOpt);
+  generateInterfacePostUp =
+    name: interfaceOpt: generateInterfaceScript "postUp.sh" (generatePostUpText name interfaceOpt);
 
-  generateInterfaceConfig = name: interfaceOpt:
+  generateInterfaceConfig =
+    name: interfaceOpt:
     ''
       [Interface]
-    '' + optionalString (interfaceOpt.address != [ ]) (''
+    ''
+    + optionalString (interfaceOpt.address != [ ]) (''
       Address = ${concatStringsSep "," interfaceOpt.address}
-    '') + optionalString (interfaceOpt.dns != [ ]) ''
+    '')
+    + optionalString (interfaceOpt.dns != [ ]) ''
       DNS = ${concatStringsSep "," interfaceOpt.dns}
-    '' + optionalString (interfaceOpt.listenPort != null) ''
+    ''
+    + optionalString (interfaceOpt.listenPort != null) ''
       ListenPort = ${toString interfaceOpt.listenPort}
-    '' + optionalString (interfaceOpt.mtu != null) ''
+    ''
+    + optionalString (interfaceOpt.mtu != null) ''
       MTU = ${toString interfaceOpt.mtu}
-    '' + optionalString (interfaceOpt.preUp != "") ''
+    ''
+    + optionalString (interfaceOpt.preUp != "") ''
       PreUp = ${generateInterfaceScript "preUp.sh" interfaceOpt.preUp}
-    '' + optionalString (interfaceOpt.preDown != "") ''
+    ''
+    + optionalString (interfaceOpt.preDown != "") ''
       PreDown = ${generateInterfaceScript "preDown.sh" interfaceOpt.preDown}
-    '' + optionalString
-    (interfaceOpt.privateKeyFile != null || interfaceOpt.postUp != "") ''
+    ''
+    + optionalString (interfaceOpt.privateKeyFile != null || interfaceOpt.postUp != "") ''
       PostUp = ${generateInterfacePostUp name interfaceOpt}
-    '' + optionalString (interfaceOpt.postDown != "") ''
+    ''
+    + optionalString (interfaceOpt.postDown != "") ''
       PostDown = ${generateInterfaceScript "postDown.sh" interfaceOpt.postDown}
-    '' + optionalString (interfaceOpt.table != null) ''
+    ''
+    + optionalString (interfaceOpt.table != null) ''
       Table = ${interfaceOpt.table}
-    '' + optionalString (interfaceOpt.peers != [ ]) "\n"
+    ''
+    + optionalString (interfaceOpt.peers != [ ]) "\n"
     + concatStringsSep "\n" (map generatePeerConfig interfaceOpt.peers);
 
-  generatePeerConfig = peerOpt:
+  generatePeerConfig =
+    peerOpt:
     ''
       [Peer]
       PublicKey = ${peerOpt.publicKey}
-    '' + optionalString (peerOpt.allowedIPs != [ ]) ''
+    ''
+    + optionalString (peerOpt.allowedIPs != [ ]) ''
       AllowedIPs = ${concatStringsSep "," peerOpt.allowedIPs}
-    '' + optionalString (peerOpt.endpoint != null) ''
+    ''
+    + optionalString (peerOpt.endpoint != null) ''
       Endpoint = ${peerOpt.endpoint}
-    '' + optionalString (peerOpt.persistentKeepalive != null) ''
+    ''
+    + optionalString (peerOpt.persistentKeepalive != null) ''
       PersistentKeepalive = ${toString peerOpt.persistentKeepalive}
     '';
 
-  generateInterfaceAttrs = name: interfaceOpt:
+  generateInterfaceAttrs =
+    name: interfaceOpt:
     nameValuePair "wireguard/${name}.conf" {
       enable = true;
       text = generateInterfaceConfig name interfaceOpt;
     };
 
-  generateLaunchDaemonAttrs = name: interfaceOpt:
+  generateLaunchDaemonAttrs =
+    name: interfaceOpt:
     nameValuePair "wg-quick-${name}" {
       command = "${pkgs.wireguard-tools}/bin/wg-quick up ${name}";
       serviceConfig = {
         EnvironmentVariables = {
-          PATH =
-            "${pkgs.wireguard-tools}/bin:${pkgs.wireguard-go}/bin:${config.environment.systemPath}";
+          PATH = "${pkgs.wireguard-tools}/bin:${pkgs.wireguard-go}/bin:${config.environment.systemPath}";
         };
         KeepAlive = {
           NetworkState = true;
@@ -201,7 +222,8 @@ let
         StandardOutPath = "${cfg.logDir}/wg-quick-${name}.log";
       };
     };
-in {
+in
+{
   options = {
     networking.wg-quick = {
       interfaces = mkOption {
@@ -219,13 +241,15 @@ in {
   };
 
   config = mkIf (cfg.interfaces != { }) {
-    launchd.daemons = mapAttrs' generateLaunchDaemonAttrs
-      (filterAttrs (name: interfaceOpt: interfaceOpt.autostart)
-        config.networking.wg-quick.interfaces);
+    launchd.daemons = mapAttrs' generateLaunchDaemonAttrs (
+      filterAttrs (name: interfaceOpt: interfaceOpt.autostart) config.networking.wg-quick.interfaces
+    );
 
-    environment.etc =
-      mapAttrs' generateInterfaceAttrs config.networking.wg-quick.interfaces;
+    environment.etc = mapAttrs' generateInterfaceAttrs config.networking.wg-quick.interfaces;
 
-    environment.systemPackages = [ pkgs.wireguard-go pkgs.wireguard-tools ];
+    environment.systemPackages = [
+      pkgs.wireguard-go
+      pkgs.wireguard-tools
+    ];
   };
 }

@@ -1,4 +1,10 @@
-{ config, extendModules, lib, pkgs, ... }:
+{
+  config,
+  extendModules,
+  lib,
+  pkgs,
+  ...
+}:
 
 with lib;
 
@@ -8,7 +14,8 @@ let
     modules = [ { services.eternal-terminal.package = lib.mkForce eternal-terminal.outPath; } ];
   };
 
-in {
+in
+{
   services.eternal-terminal.enable = true;
   services.eternal-terminal.package = eternal-terminal;
   services.eternal-terminal.port = 2222;

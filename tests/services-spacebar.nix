@@ -1,4 +1,10 @@
-{ config, extendModules, lib, pkgs, ... }:
+{
+  config,
+  extendModules,
+  lib,
+  pkgs,
+  ...
+}:
 
 with lib;
 
@@ -18,7 +24,9 @@ in
 
   services.spacebar.enable = true;
   services.spacebar.package = spacebar;
-  services.spacebar.config = { background_color = "0xff202020"; };
+  services.spacebar.config = {
+    background_color = "0xff202020";
+  };
   services.spacebar.extraConfig = ''echo "spacebar config loaded..."'';
 
   test = ''
