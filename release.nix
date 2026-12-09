@@ -1,32 +1,42 @@
-{ nixpkgs ? <nixpkgs>
-# Adapted from https://github.com/NixOS/nixpkgs/blob/e818264fe227ad8861e0598166cf1417297fdf54/pkgs/top-level/release.nix#L11
-, nix-darwin ? { }
-, system ? builtins.currentSystem
-, supportedSystems ? [ "aarch64-darwin" ]
-, scrubJobs ? true
+{
+  nixpkgs ? <nixpkgs>,
+  # Adapted from https://github.com/NixOS/nixpkgs/blob/e818264fe227ad8861e0598166cf1417297fdf54/pkgs/top-level/release.nix#L11
+  nix-darwin ? { },
+  system ? builtins.currentSystem,
+  supportedSystems ? [ "aarch64-darwin" ],
+  scrubJobs ? true,
 }:
 
 let
   sharedPkgs = import nixpkgs { inherit system; };
 
-  buildFromConfig = configuration: sel: sel
-    (import ./. {
-      inherit nixpkgs configuration system;
-      inherit (sharedPkgs) lib;
-    }).config;
+  buildFromConfig =
+    configuration: sel:
+    sel
+      (import ./. {
+        inherit nixpkgs configuration system;
+        inherit (sharedPkgs) lib;
+      }).config;
 
   makeSystem = configuration: buildFromConfig configuration (config: config.system.build.toplevel);
 
   makeTest = makeTestWith { };
 
-  makeTestWith = { useSharedPkgs ? true }: test:
+  makeTestWith =
+    {
+      useSharedPkgs ? true,
+    }:
+    test:
     let
-      testName =
-        builtins.replaceStrings [ ".nix" ] [ "" ]
-          (builtins.baseNameOf test);
+      testName = builtins.replaceStrings [ ".nix" ] [ "" ] (builtins.baseNameOf test);
 
       configuration =
-        { config, lib, pkgs, ... }:
+        {
+          config,
+          lib,
+          pkgs,
+          ...
+        }:
         with lib;
         {
           imports = [ test ];
@@ -49,39 +59,46 @@ let
 
             system.stateVersion = lib.mkDefault config.system.maxStateVersion;
 
-            system.build.run-test = pkgs.runCommand "darwin-test-${testName}"
-              { allowSubstitutes = false; preferLocalBuild = true; }
-              ''
-                #! ${pkgs.stdenv.shell}
-                set -e
+            system.build.run-test =
+              pkgs.runCommand "darwin-test-${testName}"
+                {
+                  allowSubstitutes = false;
+                  preferLocalBuild = true;
+                }
+                ''
+                  #! ${pkgs.stdenv.shell}
+                  set -e
 
-                echo >&2 "running tests for system ${config.out}"
-                echo >&2
-                ${config.test}
-                echo >&2 ok
-                touch $out
-              '';
+                  echo >&2 "running tests for system ${config.out}"
+                  echo >&2
+                  ${config.test}
+                  echo >&2 ok
+                  touch $out
+                '';
 
             out = config.system.build.toplevel;
           };
         };
     in
-      buildFromConfig configuration (config: config.system.build.run-test);
+    buildFromConfig configuration (config: config.system.build.run-test);
 
   manual = buildFromConfig ({ lib, config, ... }: {
     system.stateVersion = lib.mkDefault config.system.maxStateVersion;
 
-    system.darwinVersionSuffix = let
-      shortRev = nix-darwin.shortRev or nix-darwin.dirtyShortRev or null;
-    in
+    system.darwinVersionSuffix =
+      let
+        shortRev = nix-darwin.shortRev or nix-darwin.dirtyShortRev or null;
+      in
       lib.mkIf (shortRev != null) ".${shortRev}";
-    system.darwinRevision = let
-      rev = nix-darwin.rev or nix-darwin.dirtyRev or null;
-    in
+    system.darwinRevision =
+      let
+        rev = nix-darwin.rev or nix-darwin.dirtyRev or null;
+      in
       lib.mkIf (rev != null) rev;
   }) (config: config.system.build.manual);
 
-in {
+in
+{
   docs = {
     inherit (manual) manualHTML manpages optionsJSON;
   };
@@ -107,7 +124,9 @@ in {
   tests.networking-networkservices-no-dhcp-client-id = makeTest ./tests/networking-networkservices-no-dhcp-client-id.nix;
   tests.nix-enable = makeTest ./tests/nix-enable.nix;
   tests.nixpkgs-overlays = makeTestWith { useSharedPkgs = false; } ./tests/nixpkgs-overlays.nix;
-  tests.nixpkgs-config-allow-unfree = makeTestWith { useSharedPkgs = false; } ./tests/nixpkgs-config-allow-unfree.nix;
+  tests.nixpkgs-config-allow-unfree = makeTestWith {
+    useSharedPkgs = false;
+  } ./tests/nixpkgs-config-allow-unfree.nix;
   tests.programs-1password = makeTest ./tests/programs-1password.nix;
   tests.programs-devenv = makeTest ./tests/programs-devenv.nix;
   tests.programs-direnv = makeTest ./tests/programs-direnv.nix;
@@ -141,6 +160,9 @@ in {
   tests.services-ofborg = makeTest ./tests/services-ofborg.nix;
   tests.services-offlineimap = makeTest ./tests/services-offlineimap.nix;
   tests.services-openssh = makeTest ./tests/services-openssh.nix;
+  tests.services-openssh-allowusers-null = makeTest ./tests/services-openssh-allowusers-null.nix;
+  tests.services-openssh-allowusers-all = makeTest ./tests/services-openssh-allowusers-all.nix;
+  tests.services-openssh-allowusers-list = makeTest ./tests/services-openssh-allowusers-list.nix;
   tests.services-privoxy = makeTest ./tests/services-privoxy.nix;
   tests.services-redis = makeTest ./tests/services-redis.nix;
   tests.services-skhd = makeTest ./tests/services-skhd.nix;
