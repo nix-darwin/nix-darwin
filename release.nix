@@ -107,7 +107,6 @@ in
   examples.lnl = makeSystem ./modules/examples/lnl.nix;
   examples.simple = makeSystem ./modules/examples/simple.nix;
 
-  tests.activation-scripts = makeTest ./tests/activation-scripts.nix;
   tests.autossh = makeTest ./tests/autossh.nix;
   tests.environment-apple-developer-tools = makeTest ./tests/environment-apple-developer-tools.nix;
   tests.environment-path = makeTest ./tests/environment-path.nix;

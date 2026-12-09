@@ -314,14 +314,7 @@ in
       (mkIf (config.power.restartAfterPowerFailure != null) restartAfterPowerFailureIsSupported)
     ];
 
-    system.activationScripts.checks.text = ''
-      ${cfg.text}
-
-      if [[ "''${checkActivation:-0}" -eq 1 ]]; then
-        echo "ok" >&2
-        exit 0
-      fi
-    '';
+    system.activationScripts.checks.text = cfg.text;
 
   };
 }

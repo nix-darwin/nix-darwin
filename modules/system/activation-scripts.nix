@@ -81,9 +81,10 @@ in
         ];
 
     system.activationScripts.script.text = ''
-      #!/usr/bin/env -i ${stdenv.shell}
+      #!/usr/bin/env -iS checkActivation=''${checkActivation} ${stdenv.shell}
       # shellcheck shell=bash
       # shellcheck disable=SC2096
+      # env -S copies darwin-rebuild's check flag into the otherwise empty environment.
 
       set -e
       set -o pipefail
@@ -111,9 +112,18 @@ in
         exit 2
       fi
 
-      ${cfg.activationScripts.preActivation.text}
+      if [[ ''${checkActivation:-} != 1 ]]; then
+        : # The pre-activation hook may be empty.
+        ${cfg.activationScripts.preActivation.text}
+      fi
 
       ${cfg.activationScripts.checks.text}
+
+      if [[ ''${checkActivation:-} == 1 ]]; then
+        echo 'ok' >&2
+        exit 0
+      fi
+
       ${cfg.activationScripts.createRun.text}
       ${cfg.activationScripts.extraActivation.text}
       ${cfg.activationScripts.groups.text}
