@@ -133,7 +133,7 @@ jobs:
           "s/pkgs.vim/pkgs.hello/" \
           /etc/nix-darwin/flake.nix
 
-        sudo darwin-rebuild switch \
+        darwin-rebuild switch --sudo \
           --override-input nix-darwin . \
           --override-input nixpkgs "$NIXPKGS_URL"
 
