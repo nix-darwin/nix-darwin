@@ -96,9 +96,12 @@
         description = "nix flake init -t nix-darwin";
       };
 
-      checks.aarch64-darwin = jobs.aarch64-darwin.tests // {
-        inherit (jobs.aarch64-darwin.examples) simple;
-      };
+      checks.aarch64-darwin =
+        jobs.aarch64-darwin.tests
+        // jobs.aarch64-darwin.checks
+        // {
+          inherit (jobs.aarch64-darwin.examples) simple;
+        };
 
       packages = forAllSystems (
         system:

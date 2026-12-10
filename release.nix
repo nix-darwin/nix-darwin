@@ -103,6 +103,24 @@ in
     inherit (manual) manualHTML manpages optionsJSON;
   };
 
+  checks.gh-actions-lock =
+    sharedPkgs.runCommand "gh-actions-lock-check"
+      {
+        buildInputs = [ sharedPkgs.gh-actions-lock ];
+        env.GH_ACTIONS_LOCK_REPO_ROOT = sharedPkgs.lib.toString (
+          sharedPkgs.lib.fileset.toSource {
+            root = ./.;
+            fileset = ./.github/workflows;
+          }
+        );
+      }
+      ''
+        echo 'Running `gh-actions-lock --verify-local`'
+        cd $GH_ACTIONS_LOCK_REPO_ROOT
+        gh-actions-lock --verify-local
+        touch $out
+      '';
+
   examples.hydra = makeSystem ./modules/examples/hydra.nix;
   examples.lnl = makeSystem ./modules/examples/lnl.nix;
   examples.simple = makeSystem ./modules/examples/simple.nix;
