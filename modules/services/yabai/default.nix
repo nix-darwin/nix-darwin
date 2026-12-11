@@ -1,21 +1,27 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 with lib;
 
 let
   cfg = config.services.yabai;
 
-  toYabaiConfig = opts:
-    concatStringsSep "\n" (mapAttrsToList
-      (p: v: "yabai -m config ${p} ${toString v}")
-      opts);
+  toYabaiConfigVal = v: if isBool v then if v then "on" else "off" else toString v;
 
-  configFile = mkIf (cfg.config != { } || cfg.extraConfig != "")
-    "${pkgs.writeScript "yabairc" (
-      (if (cfg.config != {})
-       then "${toYabaiConfig cfg.config}"
-       else "")
-      + optionalString (cfg.extraConfig != "") ("\n" + cfg.extraConfig + "\n"))}";
+  toYabaiConfig =
+    opts:
+    concatStringsSep "\n" (mapAttrsToList (p: v: "yabai -m config ${p} ${toYabaiConfigVal v}") opts);
+
+  configFile =
+    mkIf (cfg.config != { } || cfg.extraConfig != "")
+      "${pkgs.writeScript "yabairc" (
+        (if (cfg.config != { }) then "${toYabaiConfig cfg.config}" else "")
+        + optionalString (cfg.extraConfig != "") ("\n" + cfg.extraConfig + "\n")
+      )}";
 in
 
 {
@@ -47,9 +53,9 @@ in
       example = literalExpression ''
         {
           focus_follows_mouse = "autoraise";
-          mouse_follows_focus = "off";
+          mouse_follows_focus = false;
           window_placement    = "second_child";
-          window_opacity      = "off";
+          window_opacity      = false;
           top_padding         = 36;
           bottom_padding      = 10;
           left_padding        = 10;
@@ -77,8 +83,13 @@ in
       environment.systemPackages = [ cfg.package ];
 
       launchd.user.agents.yabai = {
-        serviceConfig.ProgramArguments = [ "${cfg.package}/bin/yabai" ]
-          ++ optionals (cfg.config != { } || cfg.extraConfig != "") [ "-c" configFile ];
+        serviceConfig.ProgramArguments = [
+          "${cfg.package}/bin/yabai"
+        ]
+        ++ optionals (cfg.config != { } || cfg.extraConfig != "") [
+          "-c"
+          configFile
+        ];
 
         serviceConfig.KeepAlive = true;
         serviceConfig.RunAtLoad = true;
@@ -98,7 +109,7 @@ in
         serviceConfig.KeepAlive.SuccessfulExit = false;
       };
 
-      environment.etc."sudoers.d/yabai".source = pkgs.runCommand "sudoers-yabai" {} ''
+      environment.etc."sudoers.d/yabai".source = pkgs.runCommand "sudoers-yabai" { } ''
         YABAI_BIN="${cfg.package}/bin/yabai"
         SHASUM=$(sha256sum "$YABAI_BIN" | cut -d' ' -f1)
         cat <<EOF >"$out"
