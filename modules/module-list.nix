@@ -116,6 +116,7 @@
   ./programs/direnv.nix
   ./programs/fish.nix
   ./programs/gnupg.nix
+  ./programs/htop.nix
   ./programs/man.nix
   ./programs/mas.nix
   ./programs/info

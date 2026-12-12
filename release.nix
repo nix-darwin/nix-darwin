@@ -131,6 +131,7 @@ in
   tests.programs-devenv = makeTest ./tests/programs-devenv.nix;
   tests.programs-direnv = makeTest ./tests/programs-direnv.nix;
   tests.programs-gnupg = makeTest ./tests/programs-gnupg.nix;
+  tests.programs-htop = makeTest ./tests/programs-htop.nix;
   tests.programs-mas = makeTest ./tests/programs-mas.nix;
   tests.programs-mas-no-cleanup = makeTest ./tests/programs-mas-no-cleanup.nix;
   tests.programs-nh = makeTest ./tests/programs-nh.nix;
