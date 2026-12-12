@@ -33,7 +33,9 @@ assert enableNixpkgsReleaseCheck -> checkRelease lib || throw ''
   `master` and `nix-darwin-YY.MM` branches of nix-darwin, respectively. Check
   <https://status.nixos.org/> for the currently supported Nixpkgs releases.
 
-  If you’re using flakes, make sure your inputs look like this:
+  If you’re using flakes, you can remove `nix-darwin.inputs.nixpkgs.follows`
+  to use nix-darwin’s tested Nixpkgs pin. To use your own Nixpkgs input,
+  make sure your inputs look like this:
 
       inputs = {
         nixpkgs.url = "github:NixOS/nixpkgs/NIXPKGS-BRANCH";

@@ -82,6 +82,11 @@ Set `nixpkgs.hostPlatform = "aarch64-darwin";` in your `configuration.nix` for A
 
 </details>
 
+nix-darwin pins a Nixpkgs revision that we update weekly and test in CI.
+To use this pin, remove `nix-darwin.inputs.nixpkgs.follows` from your `flake.nix`.
+Updating your nix-darwin input then also updates its Nixpkgs pin. Keep `follows`
+if you want nix-darwin to use your own `nixpkgs` input instead.
+
 ### Step 2. Installing `nix-darwin`
 
 Unlike NixOS, `nix-darwin` does not have an installer, you can just run `darwin-rebuild switch` to install nix-darwin. As `darwin-rebuild` won't be installed in your `PATH` yet, you can use the following command:
