@@ -40,6 +40,7 @@
   ./system/defaults/universalaccess.nix
   ./system/defaults/ActivityMonitor.nix
   ./system/defaults/WindowManager.nix
+  ./system/display.nix
   ./system/etc.nix
   ./system/keyboard.nix
   ./system/launchd.nix
