@@ -102,7 +102,12 @@
       };
 
       checks = forDarwinSystems (
-        system: jobs.${system}.tests // { inherit (jobs.${system}.examples) simple; }
+        system:
+        jobs.${system}.tests
+        // jobs.${system}.checks
+        // {
+          inherit (jobs.${system}.examples) simple;
+        }
       );
 
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
