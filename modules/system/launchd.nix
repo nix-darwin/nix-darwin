@@ -140,7 +140,7 @@ in
       # Set up user launchd services in ~/Library/LaunchAgents
       echo "setting up user launchd services..."
 
-      ${concatStringsSep "\n" (launchdVariables "sudo --user=${user} --" config.launchd.user.envVariables)}
+      ${concatStringsSep "\n" (launchdVariables ''launchctl asuser "$(id -u -- ${user})" sudo --user=${user} --'' config.launchd.user.envVariables)}
 
       ${optionalString (builtins.length userLaunchAgents > 0) ''
       sudo --user=${user} -- mkdir -p ~${user}/Library/LaunchAgents
