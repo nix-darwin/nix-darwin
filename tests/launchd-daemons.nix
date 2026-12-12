@@ -15,5 +15,7 @@
     grep "sudo --user=test-launchd-user -- launchctl load .* ~test-launchd-user/Library/LaunchAgents/org.nixos.baz.plist" ${config.out}/activate
     echo "checking LaunchAgents creation /activate" >&2
     grep "sudo --user=test-launchd-user -- mkdir -p ~test-launchd-user/Library/LaunchAgents" ${config.out}/activate
+    echo "checking launchd user agent removal in /activate" >&2
+    grep -F "launchctl asuser \"\$(id -u -- test-launchd-user)\" sudo --user=test-launchd-user -- launchctl unload ~test-launchd-user/Library/LaunchAgents/\"\$f\"" ${config.out}/activate
   '';
 }
