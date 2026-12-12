@@ -213,6 +213,15 @@ in {
       '';
     };
 
+    system.defaults.NSGlobalDomain.CGDisableCursorLocationMagnification = mkOption {
+      type = types.nullOr types.bool;
+      default = null;
+      description = ''
+        Whether to disable the cursor magnification animation when shaking the mouse pointer to locate it.
+        The default is false.
+      '';
+    };
+
     system.defaults.NSGlobalDomain.NSNavPanelExpandedStateForSaveMode = mkOption {
       type = types.nullOr types.bool;
       default = null;
