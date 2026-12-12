@@ -226,6 +226,9 @@ If you're adding a module, please add yourself to `meta.maintainers`, for exampl
 The `or` operator takes care of graceful degradation when `lib` from Nixpkgs
 goes out of sync.
 
+For manual backports, use `git cherry-pick -x <commit>` to record the original
+commit.
+
 Feel free to contact us on Matrix if you have questions:
 * **User support:** [#macos:nixos.org](https://matrix.to/#/#macos:nixos.org)
 * **Development discussion:** [#nix-darwin-dev:nixos.org](https://matrix.to/#/#nix-darwin-dev:nixos.org)
