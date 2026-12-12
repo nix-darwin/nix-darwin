@@ -103,6 +103,23 @@ in
     inherit (manual) manualHTML manpages optionsJSON;
   };
 
+  checks.nix-fmt =
+    sharedPkgs.runCommand "nix-fmt-check"
+      {
+        nativeBuildInputs = [ sharedPkgs.nixfmt-tree ];
+        src = sharedPkgs.lib.fileset.toSource {
+          root = ./.;
+          fileset = sharedPkgs.lib.fileset.fileFilter (file: file.hasExt "nix") ./.;
+        };
+      }
+      ''
+        # Even in CI mode, treefmt rewrites files to detect changes.
+        cp -R "$src" source
+        chmod -R u+w source
+        treefmt --tree-root source --ci
+        touch "$out"
+      '';
+
   examples.hydra = makeSystem ./modules/examples/hydra.nix;
   examples.lnl = makeSystem ./modules/examples/lnl.nix;
   examples.simple = makeSystem ./modules/examples/simple.nix;
