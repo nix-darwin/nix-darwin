@@ -5,7 +5,12 @@
     flake-parts.inputs.nixpkgs-lib.follows = "nix-darwin/nixpkgs";
   };
 
-  outputs = inputs@{ self, flake-parts, nix-darwin }:
+  outputs =
+    inputs@{
+      self,
+      flake-parts,
+      nix-darwin,
+    }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = [ ];
       imports = [

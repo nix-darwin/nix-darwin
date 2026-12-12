@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 with lib;
 
@@ -26,7 +31,7 @@ in
     system.activationScripts.time.text = mkIf (cfg.timeZone != null) ''
       # Set defaults
       echo "configuring time..." >&2
-  
+
       if ! systemsetup -listtimezones | grep -q "^ ${cfg.timeZone}$"; then
         echo "${cfg.timeZone} is not a valid timezone. The command 'listtimezones' will show a list of valid time zones." >&2
         false
