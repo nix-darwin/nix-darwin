@@ -122,11 +122,25 @@ in
       type = with lib.types; attrsOf (submodule userOptions);
     };
 
+    programs.ssh.prependConfig = lib.mkOption {
+      type = lib.types.lines;
+      default = "";
+      description = ''
+        SSH client configuration loaded before macOS's
+        {file}`100-macos.conf` and {option}`programs.ssh.extraConfig`.
+        Use this to override system defaults for options where
+        {manpage}`ssh_config(5)` uses the first value it reads.
+      '';
+    };
+
     programs.ssh.extraConfig = lib.mkOption {
       type = lib.types.lines;
       default = "";
       description = ''
-        Extra configuration text loaded in {file}`ssh_config`.
+        Extra SSH client configuration loaded after macOS's {file}`100-macos.conf`.
+        NixOS prepends this option to its generated {file}`ssh_config`.
+        On nix-darwin, use {option}`programs.ssh.prependConfig` for settings
+        that need to take precedence over macOS defaults.
         See {manpage}`ssh_config(5)` for help.
       '';
     };
@@ -173,6 +187,9 @@ in
               lib.optionalString h.certAuthority "@cert-authority " + builtins.concatStringsSep "," h.hostNames + " "
               + (if h.publicKey != null then h.publicKey else builtins.readFile h.publicKeyFile)
             )) + "\n";
+        };
+        "ssh/ssh_config.d/050-nix-darwin.conf" = lib.mkIf (cfg.prependConfig != "") {
+          text = cfg.prependConfig;
         };
         "ssh/ssh_config.d/100-nix-darwin.conf".text = config.programs.ssh.extraConfig;
         "ssh/sshd_config.d/101-authorized-keys.conf" = {
