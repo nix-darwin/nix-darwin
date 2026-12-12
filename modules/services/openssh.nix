@@ -148,6 +148,14 @@ in
           enabled.
         '';
       };
+
+      openFirewall = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = ''
+          Allow SSH daemon binaries to accept incoming connections through the application firewall.
+        '';
+      };
     };
   };
 
@@ -216,5 +224,10 @@ in
       };
       knownGroups = [ "com.apple.access_ssh" ];
     };
+
+    networking.applicationFirewall.allowApps = lib.mkIf cfg.openFirewall [
+      "/usr/libexec/sshd-keygen-wrapper"
+      "/usr/libexec/sshd-auth"
+    ];
   };
 }
