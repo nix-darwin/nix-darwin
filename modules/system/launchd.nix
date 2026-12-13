@@ -140,7 +140,7 @@ in
       # Set up user launchd services in ~/Library/LaunchAgents
       echo "setting up user launchd services..."
 
-      ${concatStringsSep "\n" (launchdVariables "sudo --user=${user} --" config.launchd.user.envVariables)}
+      ${concatStringsSep "\n" (launchdVariables ''launchctl asuser "$(id -u -- ${user})" sudo --user=${user} --'' config.launchd.user.envVariables)}
 
       ${optionalString (builtins.length userLaunchAgents > 0) ''
       sudo --user=${user} -- mkdir -p ~${user}/Library/LaunchAgents
@@ -154,7 +154,7 @@ in
 
         if [[ ! -e "${cfg.build.launchd}/user/Library/LaunchAgents/$f" ]]; then
           echo "removing user service $(basename "$f" .plist)" >&2
-          sudo --user=${user} -- launchctl unload ~${user}/Library/LaunchAgents/"$f" || true
+          launchctl asuser "$(id -u -- ${user})" sudo --user=${user} -- launchctl unload ~${user}/Library/LaunchAgents/"$f" || true
           if [[ -e ~${user}/Library/LaunchAgents/"$f" ]]; then
             sudo --user=${user} -- rm -f ~${user}/Library/LaunchAgents/"$f"
           fi
