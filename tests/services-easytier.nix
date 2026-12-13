@@ -18,6 +18,10 @@ in
 
   services.easytier.instances.test = {
     enable = true;
+    environmentFiles = [
+      "/run/secrets/easytier.env"
+      "-/etc/default/easytier"
+    ];
     settings = {
       network_name = "test_network";
       network_secret = "test_secret";
@@ -30,16 +34,13 @@ in
   test = ''
     echo >&2 "checking easytier service in Library/LaunchDaemons"
 
-    # Check that the plist file was generated and contains the expected Label
-    grep "org.nixos.easytier-test" ${config.out}/Library/LaunchDaemons/org.nixos.easytier-test.plist
-
-    # Extract the launch script path
-    script_path=$(grep -oE '/nix/store/[a-zA-Z0-9.-]+easytier-test-start' ${config.out}/Library/LaunchDaemons/org.nixos.easytier-test.plist | head -n 1)
-
-    echo >&2 "checking execution script: $script_path"
+    # Check that the plist file was generated and contains the expected Label and envfile chain
+    plist=${config.out}/Library/LaunchDaemons/org.nixos.easytier-test.plist
+    grep "org.nixos.easytier-test" "$plist"
+    grep "envfile /run/secrets/easytier.env .*/bin/envfile -I /etc/default/easytier" "$plist"
 
     # Extract the generated .toml config file path
-    conf=$(grep -oE '/nix/store/[a-zA-Z0-9.-]+easytier-test\.toml' "$script_path" | head -n 1)
+    conf=$(grep -oE '/nix/store/[a-zA-Z0-9.-]+easytier-test\.toml' "$plist" | head -n 1)
 
     echo >&2 "checking config in $conf"
     grep 'network_name = "${cfg.instances.test.settings.network_name}"' "$conf"

@@ -124,17 +124,16 @@ let
           '';
         };
         environmentFiles = lib.mkOption {
-          type = with lib.types; listOf path;
+          type = with lib.types; listOf (either path str);
           default = [ ];
           description = ''
             Environment files for this instance. All command-line args have corresponding environment variables.
+            Prefix a path with `-` to ignore it if it does not exist.
           '';
-          example = lib.literalExpression ''
-            [
-              /path/to/.env
-              /path/to/.env.secret
-            ]
-          '';
+          example = [
+            "/path/to/.env"
+            "-/path/to/.env.secret"
+          ];
         };
         settings = lib.mkOption {
           type = lib.types.submodule (settings_module name);
@@ -188,13 +187,9 @@ in
       # Ensure the Easytier state directory is initialized
       ${lib.concatLines (
         lib.mapAttrsToList (name: _: ''
-          if [ ! -d ${
-            lib.escapeShellArg config.launchd.daemons."easytier-${name}".serviceConfig.WorkingDirectory
-          } ]; then
+          if [ ! -d ${lib.escapeShellArg config.launchd.daemons."easytier-${name}".serviceConfig.WorkingDirectory} ]; then
             echo "Setting up EasyTier directory for ${name}..."
-            install -dm700 ${
-              lib.escapeShellArg config.launchd.daemons."easytier-${name}".serviceConfig.WorkingDirectory
-            }
+            install -dm700 ${lib.escapeShellArg config.launchd.daemons."easytier-${name}".serviceConfig.WorkingDirectory}
           fi
         '') active_insts
       )}
@@ -207,50 +202,23 @@ in
           cfg.package
           "/usr/bin:/bin:/usr/sbin:/sbin"
         ];
-        # Emulate Systemd's EnvironmentFile setups inside the Launchd script
-        script = ''
-          # Emulate Systemd's EnvironmentFile parsing safely
-          load_env_file() {
-            local file=$1
-            if [ ! -f "$file" ]; then return 2; fi
-
-            while IFS= read -r line || [ -n "$line" ]; do
-              # Skip empty lines and comments
-              [[ "$line" =~ ^[[:space:]]*$ || "$line" =~ ^[[:space:]]*# ]] && continue
-
-              # Split into key and value on the first '='
-              local key="''${line%%=*}"
-              local value="''${line#*=}"
-
-              # Optional: Systemd ignores matching outer quotes, so we strip them here
-              if [[ "$value" == \"*\" ]] || [[ "$value" == \'*\' ]]; then
-                value="''${value:1:-1}"
-              fi
-
-              export "$key"="$value"
-            done < "$file"
-          }
-          ${lib.concatMapStringsSep "\n" (f: "load_env_file ${lib.escapeShellArg f}") inst.environmentFiles}
-
-          exec ${
-            lib.escapeShellArgs (
-              [ "easytier-core" ]
-              ++ lib.optionals (inst.configServer != null) [
-                "-w"
-                inst.configServer
-              ]
-              ++ lib.optionals (inst.configServer != null && inst.settings.hostname != null) [
-                "--hostname"
-                inst.settings.hostname
-              ]
-              ++ lib.optionals (inst.configServer == null) [
-                "-c"
-                "${config_file_det name inst}"
-              ]
-              ++ inst.extraArgs
-            )
-          }
-        '';
+        inherit (inst) environmentFiles;
+        command = lib.escapeShellArgs (
+          [ (lib.getExe' cfg.package "easytier-core") ]
+          ++ lib.optionals (inst.configServer != null) [
+            "-w"
+            inst.configServer
+          ]
+          ++ lib.optionals (inst.configServer != null && inst.settings.hostname != null) [
+            "--hostname"
+            inst.settings.hostname
+          ]
+          ++ lib.optionals (inst.configServer == null) [
+            "-c"
+            "${config_file_det name inst}"
+          ]
+          ++ inst.extraArgs
+        );
         serviceConfig = {
           Label = "org.nixos.easytier-${name}";
           RunAtLoad = true;
