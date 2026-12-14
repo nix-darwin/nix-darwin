@@ -132,6 +132,7 @@ in
       ${cfg.activationScripts.networking.text}
       ${cfg.activationScripts.power.text}
       ${cfg.activationScripts.keyboard.text}
+      ${cfg.activationScripts.spotlight.text}
       ${cfg.activationScripts.fonts.text}
       ${cfg.activationScripts.nvram.text}
       ${cfg.activationScripts.mas.text}
