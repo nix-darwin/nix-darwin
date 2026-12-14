@@ -1,21 +1,31 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 with lib;
 
 let
   cfg = config.services.yabai;
+  yabaiBin = "${cfg.package}/bin/yabai";
 
-  toYabaiConfig = opts:
-    concatStringsSep "\n" (mapAttrsToList
-      (p: v: "yabai -m config ${p} ${toString v}")
-      opts);
+  hasConfig = cfg.enableScriptingAddition || cfg.config != { } || cfg.extraConfig != "";
 
-  configFile = mkIf (cfg.config != { } || cfg.extraConfig != "")
-    "${pkgs.writeScript "yabairc" (
-      (if (cfg.config != {})
-       then "${toYabaiConfig cfg.config}"
-       else "")
-      + optionalString (cfg.extraConfig != "") ("\n" + cfg.extraConfig + "\n"))}";
+  toYabaiConfig =
+    opts: concatStringsSep "\n" (mapAttrsToList (p: v: "yabai -m config ${p} ${toString v}") opts);
+
+  configFile = mkIf hasConfig "${pkgs.writeScript "yabairc" (
+    concatLines (
+      optionals cfg.enableScriptingAddition [
+        "yabai -m signal --add event=dock_did_restart action=\"sudo ${yabaiBin} --load-sa\""
+        "sudo ${yabaiBin} --load-sa"
+      ]
+      ++ optional (cfg.config != { }) (toYabaiConfig cfg.config)
+      ++ optional (cfg.extraConfig != "") cfg.extraConfig
+    )
+  )}";
 in
 
 {
@@ -77,8 +87,13 @@ in
       environment.systemPackages = [ cfg.package ];
 
       launchd.user.agents.yabai = {
-        serviceConfig.ProgramArguments = [ "${cfg.package}/bin/yabai" ]
-          ++ optionals (cfg.config != { } || cfg.extraConfig != "") [ "-c" configFile ];
+        serviceConfig.ProgramArguments = [
+          yabaiBin
+        ]
+        ++ optionals hasConfig [
+          "-c"
+          configFile
+        ];
 
         serviceConfig.KeepAlive = true;
         serviceConfig.RunAtLoad = true;
@@ -93,13 +108,13 @@ in
     # TODO: [@cmacrae] Handle removal of yabai scripting additions
     (mkIf (cfg.enableScriptingAddition) {
       launchd.daemons.yabai-sa = {
-        script = "${cfg.package}/bin/yabai --load-sa";
+        script = "${yabaiBin} --load-sa";
         serviceConfig.RunAtLoad = true;
         serviceConfig.KeepAlive.SuccessfulExit = false;
       };
 
-      environment.etc."sudoers.d/yabai".source = pkgs.runCommand "sudoers-yabai" {} ''
-        YABAI_BIN="${cfg.package}/bin/yabai"
+      environment.etc."sudoers.d/yabai".source = pkgs.runCommand "sudoers-yabai" { } ''
+        YABAI_BIN="${yabaiBin}"
         SHASUM=$(sha256sum "$YABAI_BIN" | cut -d' ' -f1)
         cat <<EOF >"$out"
         %admin ALL=(root) NOPASSWD: sha256:$SHASUM $YABAI_BIN --load-sa
