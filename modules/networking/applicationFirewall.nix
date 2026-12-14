@@ -9,6 +9,19 @@ let
       "--${option}"
       (if value then "on" else "off")
     ];
+
+  socketfilterfwApp =
+    action: pkgOrPath:
+    let
+      path = (if lib.isString pkgOrPath then pkgOrPath else lib.getExe pkgOrPath);
+    in
+    lib.concatStringsSep " " [
+      "/usr/libexec/ApplicationFirewall/socketfilterfw"
+      "--add"
+      path
+      "--${action}"
+      path
+    ];
 in
 {
   meta.maintainers = [
@@ -51,6 +64,34 @@ in
       example = true;
       description = "Whether to enable stealth mode.";
     };
+
+    allowApps = lib.mkOption {
+      type = lib.types.listOf (
+        lib.types.oneOf [
+          lib.types.path
+          lib.types.package
+        ]
+      );
+      default = [ ];
+      example = lib.literalExpression ''[ "/usr/libexec/sshd-session" pkgs.nginx ]'';
+      description = ''
+        List of binaries and packages that are allowed to accept incoming connections.
+      '';
+    };
+
+    blockApps = lib.mkOption {
+      type = lib.types.listOf (
+        lib.types.oneOf [
+          lib.types.path
+          lib.types.package
+        ]
+      );
+      default = [ ];
+      example = lib.literalExpression "[ pkgs.php ]";
+      description = ''
+        List of binaries and packages that are not allowed to accept incoming connections.
+      '';
+    };
   };
 
   config = {
@@ -68,6 +109,9 @@ in
       ${lib.optionalString (cfg.enableStealthMode != null) (
         socketfilterfw "setstealthmode" cfg.enableStealthMode
       )}
+
+      ${lib.concatMapStringsSep "\n" (socketfilterfwApp "unblock") cfg.allowApps}
+      ${lib.concatMapStringsSep "\n" (socketfilterfwApp "block") cfg.blockApps}
     '';
   };
 }

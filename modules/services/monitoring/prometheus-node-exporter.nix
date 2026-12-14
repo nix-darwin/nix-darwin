@@ -16,14 +16,26 @@ let
     mkPackageOption
     mkRemovedOptionModule
     types
-  ;
+    ;
 
   cfg = config.services.prometheus.exporters.node;
-in {
+in
+{
   imports = [
-    (mkRemovedOptionModule [ "services" "prometheus" "exporters" "node" "openFirewall" ] "No nix-darwin equivalent to this NixOS option.")
-    (mkRemovedOptionModule [ "services" "prometheus" "exporters" "node" "firewallFilter" ] "No nix-darwin equivalent to this NixOS option.")
-    (mkRemovedOptionModule [ "services" "prometheus" "exporters" "node" "firewallRules" ] "No nix-darwin equivalent to this NixOS option.")
+    (mkRemovedOptionModule [
+      "services"
+      "prometheus"
+      "exporters"
+      "node"
+      "firewallFilter"
+    ] "No nix-darwin equivalent to this NixOS option.")
+    (mkRemovedOptionModule [
+      "services"
+      "prometheus"
+      "exporters"
+      "node"
+      "firewallRules"
+    ] "No nix-darwin equivalent to this NixOS option.")
   ];
 
   options = {
@@ -74,6 +86,14 @@ in {
           Collectors to disable from the list of collectors that are [enabled by default](https://github.com/prometheus/node_exporter#enabled-by-default).
         '';
       };
+
+      openFirewall = mkOption {
+        type = types.bool;
+        default = false;
+        description = ''
+          Allow the exporter to accept incoming connections through the application firewall.
+        '';
+      };
     };
   };
 
@@ -96,8 +116,8 @@ in {
     users.knownUsers = [ "_prometheus-node-exporter" ];
 
     launchd.daemons.prometheus-node-exporter = {
-      script = concatStringsSep " "
-        ([
+      script = concatStringsSep " " (
+        [
           (getExe cfg.package)
           "--web.listen-address"
           "${cfg.listenAddress}:${toString cfg.port}"
@@ -106,17 +126,20 @@ in {
         ++ (map (collector: "--no-collector.${collector}") cfg.disabledCollectors)
         ++ (map escapeShellArg cfg.extraFlags)
       );
-      serviceConfig = let
-        logPath = config.users.users._prometheus-node-exporter.home
-          + "/prometheus-node-exporter.log";
-      in {
-        KeepAlive = true;
-        RunAtLoad = true;
-        StandardErrorPath = logPath;
-        StandardOutPath = logPath;
-        GroupName = "_prometheus-node-exporter";
-        UserName = "_prometheus-node-exporter";
-      };
+      serviceConfig =
+        let
+          logPath = config.users.users._prometheus-node-exporter.home + "/prometheus-node-exporter.log";
+        in
+        {
+          KeepAlive = true;
+          RunAtLoad = true;
+          StandardErrorPath = logPath;
+          StandardOutPath = logPath;
+          GroupName = "_prometheus-node-exporter";
+          UserName = "_prometheus-node-exporter";
+        };
     };
+
+    networking.applicationFirewall.allowApps = lib.mkIf cfg.openFirewall [ cfg.package ];
   };
 }
