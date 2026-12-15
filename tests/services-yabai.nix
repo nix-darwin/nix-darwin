@@ -1,4 +1,10 @@
-{ config, extendModules, lib, pkgs, ... }:
+{
+  config,
+  extendModules,
+  lib,
+  pkgs,
+  ...
+}:
 
 with lib;
 
@@ -18,7 +24,9 @@ in
 
   services.yabai.enable = true;
   services.yabai.package = yabai;
-  services.yabai.config = { focus_follows_mouse = "autoraise"; };
+  services.yabai.config = {
+    focus_follows_mouse = "autoraise";
+  };
   services.yabai.extraConfig = "yabai -m rule --add app='System Preferences' manage=off";
 
   test = ''
