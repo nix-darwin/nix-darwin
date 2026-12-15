@@ -575,10 +575,8 @@ in
 
     launchd.daemons.gitlab-runner = {
       environment = {
-        # config.networking.proxy.envVars // {
         HOME = "${config.users.users.gitlab-runner.home}";
         NIX_REMOTE = "daemon";
-        NIX_SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
       };
       path =
         with pkgs;
