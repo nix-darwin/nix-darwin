@@ -1,19 +1,35 @@
-{ config, extendModules, lib, pkgs, ... }:
+{
+  config,
+  extendModules,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   runJob = import ./run-launchd-job.nix { inherit lib pkgs; };
   agents = config.launchd.user.agents;
   withTLS = extendModules {
-    modules = [ {
-      services.synergy.client.tls = { enable = true; cert = "/certs/Client Identity.pem"; };
-      services.synergy.server.tls = { enable = true; cert = "/certs/Server Identity.pem"; };
-    } ];
+    modules = [
+      {
+        services.synergy.client.tls = {
+          enable = true;
+          cert = "/certs/Client Identity.pem";
+        };
+        services.synergy.server.tls = {
+          enable = true;
+          cert = "/certs/Server Identity.pem";
+        };
+      }
+    ];
   };
   tlsAgents = withTLS.config.launchd.user.agents;
 
-  recorder = name: pkgs.writeShellScriptBin name ''
-    printf '%s\n' ${name} "$@"
-  '';
+  recorder =
+    name:
+    pkgs.writeShellScriptBin name ''
+      printf '%s\n' ${name} "$@"
+    '';
 in
 
 {
@@ -21,7 +37,10 @@ in
 
   services.synergy.package = pkgs.symlinkJoin {
     name = "synergy";
-    paths = map recorder [ "synergyc" "synergys" ];
+    paths = map recorder [
+      "synergyc"
+      "synergys"
+    ];
   };
 
   services.synergy.client.enable = true;

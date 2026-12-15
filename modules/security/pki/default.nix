@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 with lib;
 
@@ -6,30 +11,34 @@ let
   cfg = config.security.pki;
 
   cacertPackage = pkgs.cacert.override {
-    blacklist = cfg.caCertificateBlacklist ++ [
-      # Compromised eMudhra intermediates also have Sectigo cross-signs.
-      # https://github.com/NixOS/nixpkgs/issues/576485
-      "Comodo AAA Services root"
-    ]
-    # NSS 3.131.1 already removes these roots. Blacklisting absent certificates
-    # causes buildcatrust to fail (NixOS/nixpkgs#249080).
-    ++ optionals (versionOlder pkgs.cacert.version "3.131.1") [
-      "emSign ECC Root CA - G3"
-      # Retired roots removed alongside the compromise mitigation in NSS 3.131.1.
-      # https://bugzilla.mozilla.org/show_bug.cgi?id=2083709
-      "emSign Root CA - C1"
-      "emSign ECC Root CA - C3"
-    ];
+    blacklist =
+      cfg.caCertificateBlacklist
+      ++ [
+        # Compromised eMudhra intermediates also have Sectigo cross-signs.
+        # https://github.com/NixOS/nixpkgs/issues/576485
+        "Comodo AAA Services root"
+      ]
+      # NSS 3.131.1 already removes these roots. Blacklisting absent certificates
+      # causes buildcatrust to fail (NixOS/nixpkgs#249080).
+      ++ optionals (versionOlder pkgs.cacert.version "3.131.1") [
+        "emSign ECC Root CA - G3"
+        # Retired roots removed alongside the compromise mitigation in NSS 3.131.1.
+        # https://bugzilla.mozilla.org/show_bug.cgi?id=2083709
+        "emSign Root CA - C1"
+        "emSign ECC Root CA - C3"
+      ];
   };
 
-  caCertificates = pkgs.runCommand "ca-certificates.crt"
-    { files =
-        cfg.certificateFiles ++
-        [ (builtins.toFile "extra.crt" (concatStringsSep "\n" cfg.certificates)) ];
-     }
-    ''
-      cat $files > $out
-    '';
+  caCertificates =
+    pkgs.runCommand "ca-certificates.crt"
+      {
+        files = cfg.certificateFiles ++ [
+          (builtins.toFile "extra.crt" (concatStringsSep "\n" cfg.certificates))
+        ];
+      }
+      ''
+        cat $files > $out
+      '';
 in
 
 {
@@ -44,7 +53,7 @@ in
 
     security.pki.certificateFiles = mkOption {
       type = types.listOf types.path;
-      default = [];
+      default = [ ];
       example = literalExpression "[ \"\${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt\" ]";
       description = ''
         A list of files containing trusted root certificates in PEM
@@ -57,7 +66,7 @@ in
 
     security.pki.certificates = mkOption {
       type = types.listOf types.str;
-      default = [];
+      default = [ ];
       example = literalExpression ''
         [ '''
             NixOS.org
@@ -77,9 +86,10 @@ in
 
     security.pki.caCertificateBlacklist = mkOption {
       type = types.listOf types.str;
-      default = [];
+      default = [ ];
       example = [
-        "WoSign" "WoSign China"
+        "WoSign"
+        "WoSign China"
         "CA WoSign ECC Root"
         "Certification Authority of WoSign G2"
       ];
