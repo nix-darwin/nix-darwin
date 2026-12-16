@@ -19,8 +19,7 @@ in
   test = ''
     echo "checking rayfish daemon in /Library/LaunchDaemons" >&2
     grep "<string>com.rayfish.vpn</string>" ${config.out}/Library/LaunchDaemons/com.rayfish.vpn.plist
-    grep "<string>${rayfish}/bin/ray</string>" ${config.out}/Library/LaunchDaemons/com.rayfish.vpn.plist
-    grep "<string>daemon</string>" ${config.out}/Library/LaunchDaemons/com.rayfish.vpn.plist
+    grep "<string>/bin/wait4path /nix/store &amp;&amp; exec ${rayfish}/bin/ray daemon</string>" ${config.out}/Library/LaunchDaemons/com.rayfish.vpn.plist
     grep "<key>RunAtLoad</key>" ${config.out}/Library/LaunchDaemons/com.rayfish.vpn.plist
     grep "<key>KeepAlive</key>" ${config.out}/Library/LaunchDaemons/com.rayfish.vpn.plist
   '';

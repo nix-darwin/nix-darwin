@@ -18,12 +18,9 @@ in
     environment.systemPackages = [ cfg.package ];
 
     launchd.daemons.rayfish = {
+      command = "${lib.getExe cfg.package} daemon";
       serviceConfig = {
         Label = "com.rayfish.vpn";
-        ProgramArguments = [
-          (lib.getExe cfg.package)
-          "daemon"
-        ];
         RunAtLoad = true;
         KeepAlive = true;
         StandardOutPath = "/var/log/rayfish.log";
