@@ -94,6 +94,7 @@
   ./services/openssh.nix
   ./services/postgresql
   ./services/privoxy
+  ./services/rayfish.nix
   ./services/redis
   ./services/sketchybar
   ./services/skhd
