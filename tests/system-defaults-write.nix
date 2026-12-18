@@ -28,6 +28,9 @@
     }
   ];
 
+  system.resumeApps.enable = false;
+  system.defaults.loginwindow.SHOWFULLNAME = true;
+
   system.defaults.NSGlobalDomain.AppleShowAllFiles = true;
   system.defaults.NSGlobalDomain.AppleEnableMouseSwipeNavigateWithScrolls = false;
   system.defaults.NSGlobalDomain.AppleEnableSwipeNavigateWithScrolls = false;
