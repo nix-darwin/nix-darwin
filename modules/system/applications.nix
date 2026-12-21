@@ -80,6 +80,8 @@
         --copy-unsafe-links
 
         --archive
+        # Let LaunchServices detect upgrades by the new executable's mtime.
+        --no-times
         --delete
         --chmod=-w
         --no-group
@@ -87,6 +89,23 @@
       )
 
       ${lib.getExe pkgs.rsync} "''${rsyncFlags[@]}" "$source" "$destination"
+
+      # LaunchServices detects upgrades by checking the modification dates of
+      # the bundle and its executable. It skips the executable check if the
+      # previously registered timestamp is at or before 2001-01-01 00:00:00 UTC.
+      #
+      # Nix sets mtime = 1 (1970-01-01 00:00:01 UTC) in the store. Earlier
+      # activations preserved this timestamp because --archive implies --times.
+      # --no-times prevents this on new copies but doesn't repair existing ones
+      # when rsync skips unchanged files and directories.
+      #
+      # Touch affected bundles, including nested helpers, to force re-registration.
+      # Touch their executables too so subsequent upgrades are detected.
+      find "$destination" \
+        \( -type d -name '*.app' \
+           -o -type f -path '*.app/Contents/MacOS/*' -perm -100 \) \
+        ! -newermt '1970-01-01 00:00:01 UTC' \
+        -exec touch -hm {} +
     '';
 
     system.activationScripts.applications.text = ''
