@@ -1,13 +1,15 @@
-{ config, ... }:
+{ config, extendModules, ... }:
 
 let
   configure = import ../modules/nix/store-fsevents.nix;
+  legacy = extendModules {
+    modules = [ { system.stateVersion = 7; } ];
+  };
 in
 {
-  system.stateVersion = 7;
-
   test =
-    assert config.nix.disableStoreFSEvents == null;
+    assert legacy.config.nix.disableStoreFSEvents == null;
+    assert config.nix.disableStoreFSEvents;
     ''
       mkdir .fseventsd
       touch .fseventsd/no_log

@@ -278,7 +278,11 @@ in
       # Not in NixOS module
       disableStoreFSEvents = mkOption {
         type = types.nullOr types.bool;
-        inherit (managedDefault "nix.disableStoreFSEvents" null) default defaultText;
+        inherit
+          (managedDefault "nix.disableStoreFSEvents" (if config.system.stateVersion >= 8 then true else null))
+          default
+          ;
+        defaultText = literalExpression "if config.system.stateVersion >= 8 then true else null";
         description = ''
           Whether to disable filesystem change notifications on the entire
           {file}`/nix` volume. This can prevent Finder from repeatedly scanning
