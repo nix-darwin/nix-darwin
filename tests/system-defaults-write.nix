@@ -29,11 +29,14 @@
   ];
 
   system.defaults.NSGlobalDomain.AppleShowAllFiles = true;
+  system.defaults.NSGlobalDomain.AppleAccentColor = 4;
+  system.defaults.NSGlobalDomain.AppleAquaColorVariant = 1;
   system.defaults.NSGlobalDomain.AppleEnableMouseSwipeNavigateWithScrolls = false;
   system.defaults.NSGlobalDomain.AppleEnableSwipeNavigateWithScrolls = false;
   system.defaults.NSGlobalDomain.AppleFontSmoothing = 1;
   system.defaults.NSGlobalDomain.AppleIconAppearanceTheme = "RegularDark";
   system.defaults.NSGlobalDomain.AppleICUForce24HourTime = true;
+  system.defaults.NSGlobalDomain.AppleHighlightColor = "0.968627 0.831373 1.000000 Purple";
   system.defaults.NSGlobalDomain.AppleKeyboardUIMode = 3;
   system.defaults.NSGlobalDomain.ApplePressAndHoldEnabled = true;
   system.defaults.NSGlobalDomain.AppleShowAllExtensions = true;

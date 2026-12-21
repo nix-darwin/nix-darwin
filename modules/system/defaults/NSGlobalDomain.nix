@@ -46,6 +46,72 @@ in
       '';
     };
 
+    system.defaults.NSGlobalDomain.AppleAccentColor = mkOption {
+      type = types.nullOr (
+        types.enum [
+          (-1)
+          0
+          1
+          2
+          3
+          4
+          5
+          6
+        ]
+      );
+      default = null;
+      description = ''
+        Sets the accent color.
+
+        -1 = graphite, 0 = red, 1 = orange, 2 = yellow, 3 = green, 4 = blue,
+        5 = purple, 6 = pink. Leave this option unset (`null`) for multicolor.
+
+        When setting this to `-1` (graphite), also set
+        `system.defaults.NSGlobalDomain.AppleAquaColorVariant` to `6` to match
+        System Settings (use `1` for all other colors).
+
+        To return to multicolor after it has been set, you'll need to manually
+        run {command}`defaults delete -g AppleAccentColor`.
+
+        This option requires logging out and logging back in to apply.
+      '';
+    };
+
+    system.defaults.NSGlobalDomain.AppleAquaColorVariant = mkOption {
+      type = types.nullOr (
+        types.enum [
+          1
+          6
+        ]
+      );
+      default = null;
+      description = ''
+        Controls how the accent color is applied. System Settings sets this to
+        `6` for graphite and to `1` for all other accent colors.
+
+        This option requires logging out and logging back in to apply.
+      '';
+    };
+
+    system.defaults.NSGlobalDomain.AppleHighlightColor = mkOption {
+      type = types.nullOr types.str;
+      default = null;
+      description = ''
+        Sets the color used to highlight selected text. The value is the macOS
+        plist string of space-separated sRGB components (0 to 1) followed by a
+        color name, for example "0.968627 0.831373 1.000000 Purple".
+
+        For preset colors use the matching name (for example `Blue`, `Graphite`,
+        `Green`, `Orange`, `Pink`, `Purple`, `Red`, `Yellow`, or `Brown`). For a
+        custom color use "Other" or omit the trailing name, for example
+        "0.200000 0.400000 0.600000 Other".
+
+        Leave this option unset (`null`) for the default highlight color.
+
+        This option requires logging out and logging back in to apply.
+      '';
+    };
+
     system.defaults.NSGlobalDomain.AppleInterfaceStyle = mkOption {
       type = types.nullOr (types.enum [ "Dark" ]);
       default = null;
