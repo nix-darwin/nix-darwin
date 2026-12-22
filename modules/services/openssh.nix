@@ -16,6 +16,7 @@ let
           "ecdsa"
           "ed25519"
           "rsa"
+          "mldsa44-ed25519"
         ];
         description = ''
           Key type passed to `ssh-keygen -t`.
