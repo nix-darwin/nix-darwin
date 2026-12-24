@@ -22,14 +22,12 @@ in
         When `null`, this option leaves the setting unmanaged.
       '';
     };
-
-    system.display.package = lib.mkPackageOption pkgs "autobright-ctl" { };
   };
 
   config = {
     system.activationScripts.display.text = lib.optionalString (cfg.autoBrightness != null) ''
       echo "configuring display..." >&2
-      ${lib.getExe cfg.package} ${if cfg.autoBrightness then "1" else "0"}
+      ${lib.getExe pkgs.autobright-ctl} ${if cfg.autoBrightness then "1" else "0"}
     '';
   };
 }
