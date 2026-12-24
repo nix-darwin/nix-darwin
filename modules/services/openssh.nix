@@ -94,11 +94,25 @@ in
         '';
       };
 
+      prependConfig = lib.mkOption {
+        type = lib.types.lines;
+        default = "";
+        description = ''
+          SSH server configuration loaded before macOS's
+          {file}`100-macos.conf` and {option}`services.openssh.extraConfig`.
+          Use this to override system defaults for options where
+          {manpage}`sshd_config(5)` uses the first value it reads.
+        '';
+      };
+
       extraConfig = lib.mkOption {
         type = lib.types.lines;
         default = "";
         description = ''
-          Extra configuration text loaded in {file}`sshd_config`.
+          Extra SSH server configuration loaded after macOS's {file}`100-macos.conf`.
+          NixOS appends this option to its generated {file}`sshd_config`.
+          On nix-darwin, use {option}`services.openssh.prependConfig` for settings
+          that need to take precedence over macOS defaults.
           See {manpage}`sshd_config(5)` for help.
         '';
       };
@@ -169,6 +183,10 @@ in
           fi
         ''
     );
+
+    environment.etc."ssh/sshd_config.d/050-nix-darwin.conf" = lib.mkIf (cfg.prependConfig != "") {
+      text = cfg.prependConfig;
+    };
 
     environment.etc."ssh/sshd_config.d/099-host-keys.conf" = lib.mkIf (cfg.hostKeys != [ ]) {
       text = hostKeysConfig;
