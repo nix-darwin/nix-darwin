@@ -20,26 +20,44 @@ jobs:
   test-stable:
     runs-on: macos-15
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7.0.1
     - name: Install Nix
-      uses: cachix/install-nix-action@v30
+      uses: cachix/install-nix-action@v31.1.0
       with:
         install_url: https://releases.nixos.org/nix/nix-${{ env.NIX_VERSION }}/install
     - run: nix flake check --no-update-lock-file
     - name: Test flake-parts Darwin module composition
       run: tests/test-darwin-modules.sh
 
+  gh-actions-lock:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7.0.1
+      with:
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          .github/workflows
+          flake.nix
+          flake.lock
+    - name: Install Nix
+      uses: cachix/install-nix-action@v31.1.0
+      with:
+        install_url: https://releases.nixos.org/nix/nix-${{ env.NIX_VERSION }}/install
+    - run: nix run --inputs-from . nixpkgs#gh-actions-lock -- --verify
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   install-against-stable:
     runs-on: macos-15
     timeout-minutes: 30
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7.0.1
     - name: Record known files before Nix installation
       run: bash scripts/record-known-files.sh
     - name: Get pinned Nixpkgs URL
       run: echo "NIXPKGS_URL=$(jq -r .nodes.nixpkgs.locked.url flake.lock)" >> "$GITHUB_ENV"
     - name: Install Nix
-      uses: cachix/install-nix-action@v30
+      uses: cachix/install-nix-action@v31.1.0
       with:
         install_url: https://releases.nixos.org/nix/nix-${{ env.NIX_VERSION }}/install
     - name: Record known files after Nix installation
@@ -97,13 +115,13 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 30
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7.0.1
     - name: Record known files before Nix installation
       run: bash scripts/record-known-files.sh
     - name: Get pinned Nixpkgs URL
       run: echo "NIXPKGS_URL=$(jq -r .nodes.nixpkgs.locked.url flake.lock)" >> "$GITHUB_ENV"
     - name: Install Nix
-      uses: cachix/install-nix-action@v30
+      uses: cachix/install-nix-action@v31.1.0
       with:
         install_url: https://releases.nixos.org/nix/nix-${{ env.NIX_VERSION }}/install
     - name: Record known files after Nix installation
