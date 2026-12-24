@@ -4,6 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     nix-darwin.url = "github:nix-darwin/nix-darwin/master";
+    # Optional: omit this to use nix-darwin's tested Nixpkgs pin.
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
   };
 
