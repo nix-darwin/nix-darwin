@@ -140,6 +140,7 @@ in
   tests.networking-networkservices = makeTest ./tests/networking-networkservices.nix;
   tests.networking-networkservices-no-dhcp-client-id = makeTest ./tests/networking-networkservices-no-dhcp-client-id.nix;
   tests.nix-enable = makeTest ./tests/nix-enable.nix;
+  tests.nix-store-fsevents = makeTest ./tests/nix-store-fsevents.nix;
   tests.nixpkgs-overlays = makeTestWith { useSharedPkgs = false; } ./tests/nixpkgs-overlays.nix;
   tests.nixpkgs-config-allow-unfree = makeTestWith {
     useSharedPkgs = false;

@@ -275,6 +275,31 @@ in
         '';
       };
 
+      # Not in NixOS module
+      disableStoreFSEvents = mkOption {
+        type = types.nullOr types.bool;
+        inherit
+          (managedDefault "nix.disableStoreFSEvents" (if config.system.stateVersion >= 8 then true else null))
+          default
+          ;
+        defaultText = literalExpression "if config.system.stateVersion >= 8 then true else null";
+        description = ''
+          Whether to disable filesystem change notifications on the entire
+          {file}`/nix` volume. This can prevent Finder from repeatedly scanning
+          {file}`/nix/store` during builds and garbage collection. Other programs
+          that use FSEvents to watch files under {file}`/nix` will also stop
+          receiving notifications.
+
+          This only applies when {option}`nix.enable` is true and {file}`/nix`
+          is a separate volume. Setting this to `true` creates the
+          {file}`.fseventsd/ignore` marker and removes {file}`.fseventsd/no_log`.
+          Setting it to `false` removes `ignore`. Set it to `null` to leave
+          both markers untouched.
+
+          Reboot after activation for changes to take effect.
+        '';
+      };
+
       distributedBuilds = mkOption {
         type = types.bool;
         inherit (managedDefault "nix.distributedBuilds" false) default defaultText;
@@ -1054,6 +1079,15 @@ in
 
     # Unrelated to use in NixOS module
     system.activationScripts.nix-daemon.text = ''
+      ${optionalString (cfg.disableStoreFSEvents != null) ''
+        if [[ ! -L /nix && ! -L /nix/.fseventsd && $(stat -c %m /nix) == /nix ]]; then
+          (
+            cd /nix
+            ${import ./store-fsevents.nix cfg.disableStoreFSEvents}
+          )
+        fi
+      ''}
+
       # Follow up on the `/etc/nix/nix.custom.conf` check.
       # TODO: Use a more generalized file placement mechanism for this.
       if [[ -e /etc/nix/nix.custom.conf ]]; then
