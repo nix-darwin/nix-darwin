@@ -96,6 +96,7 @@
   ./services/privoxy
   ./services/rayfish.nix
   ./services/redis
+  ./services/scrutiny-collector.nix
   ./services/sketchybar
   ./services/skhd
   ./services/spacebar
