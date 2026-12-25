@@ -11,7 +11,10 @@ nix-darwin is built up around [Nixpkgs](https://github.com/NixOS/nixpkgs), quite
 
 ## Prerequisites
 
-The only prerequisite is a Nix implementation; both Nix and Lix are supported.
+You need a Mac with Apple silicon and either Nix or Lix.
+
+26.05 was the last release to support Intel Macs. On Intel, use the `nix-darwin-26.05` branch with `nixpkgs-26.05-darwin`.
+If you use the flake template, change `nixpkgs.hostPlatform` from `"aarch64-darwin"` to `"x86_64-darwin"`.
 
 As the official Nix installer does not include an automated uninstaller, and manual uninstallation on macOS is a complex process, we recommend using the [Lix installer](https://lix.systems/install/#on-any-other-linuxmacos-system), which supports both flake-based and channel-based setups.
 
@@ -39,13 +42,11 @@ cd /etc/nix-darwin
 
 # To use Nixpkgs unstable:
 nix flake init -t nix-darwin/master
-# To use Nixpkgs 26.05:
-nix flake init -t nix-darwin/nix-darwin-26.05
+# To use Nixpkgs 26.11:
+nix flake init -t nix-darwin/nix-darwin-26.11
 
 sed -i '' "s/simple/$(scutil --get LocalHostName)/" flake.nix
 ```
-
-Make sure to check if `nixpkgs.hostPlatform` is set to either `x86_64-darwin` for Intel or `aarch64-darwin` for Apple Silicon.
 
 </details>
 
@@ -60,9 +61,9 @@ Add the following to `flake.nix` in the same folder as `configuration.nix`:
   description = "John's darwin system";
 
   inputs = {
-    # Use `github:NixOS/nixpkgs/nixpkgs-26.05-darwin` to use Nixpkgs 26.05.
+    # Use `github:NixOS/nixpkgs/nixpkgs-26.11` to use Nixpkgs 26.11.
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    # Use `github:nix-darwin/nix-darwin/nix-darwin-26.05` to use Nixpkgs 26.05.
+    # Use `github:nix-darwin/nix-darwin/nix-darwin-26.11` to use Nixpkgs 26.11.
     nix-darwin.url = "github:nix-darwin/nix-darwin/master";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
   };
@@ -77,9 +78,14 @@ Add the following to `flake.nix` in the same folder as `configuration.nix`:
 
 Make sure to replace `Johns-MacBook` with your hostname which you can find by running `scutil --get LocalHostName`.
 
-Make sure to set `nixpkgs.hostPlatform` in your `configuration.nix` to either `x86_64-darwin` (Intel) or `aarch64-darwin` (Apple Silicon).
+Set `nixpkgs.hostPlatform = "aarch64-darwin";` in your `configuration.nix` for Apple silicon.
 
 </details>
+
+nix-darwin pins a Nixpkgs revision that we update weekly and test in CI.
+To use this pin, remove `nix-darwin.inputs.nixpkgs.follows` from your `flake.nix`.
+Updating your nix-darwin input then also updates its Nixpkgs pin. Keep `follows`
+if you want nix-darwin to use your own `nixpkgs` input instead.
 
 ### Step 2. Installing `nix-darwin`
 
@@ -88,8 +94,8 @@ Unlike NixOS, `nix-darwin` does not have an installer, you can just run `darwin-
 ```bash
 # To use Nixpkgs unstable:
 sudo nix run nix-darwin/master#darwin-rebuild -- switch
-# To use Nixpkgs 26.05:
-sudo nix run nix-darwin/nix-darwin-26.05#darwin-rebuild -- switch
+# To use Nixpkgs 26.11:
+sudo nix run nix-darwin/nix-darwin-26.11#darwin-rebuild -- switch
 ```
 
 ### Step 3. Using `nix-darwin`
@@ -132,8 +138,8 @@ Copy the [simple](./modules/examples/simple.nix) example to `/etc/nix-darwin/con
 ```bash
 # If you use Nixpkgs unstable (the default):
 sudo nix-channel --add https://github.com/nix-darwin/nix-darwin/archive/master.tar.gz darwin
-# If you use Nixpkgs 26.05:
-sudo nix-channel --add https://github.com/nix-darwin/nix-darwin/archive/nix-darwin-26.05.tar.gz darwin
+# If you use Nixpkgs 26.11:
+sudo nix-channel --add https://github.com/nix-darwin/nix-darwin/archive/nix-darwin-26.11.tar.gz darwin
 
 sudo nix-channel --update
 ```
@@ -204,6 +210,20 @@ Let's make Nix on macOS awesome!
 
 Don't hesitate to contribute modules or open an issue.
 
+Before submitting a pull request, run `nix fmt` from the repository root
+to format Nix files. CI checks formatting as part of `nix flake check`.
+On Apple silicon, you can run just the formatting check with
+
+```bash
+nix build --no-link -L .#checks.aarch64-darwin.nix-fmt
+```
+
+To skip treewide formatting commits in `git blame`, run
+
+```bash
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
 To build your configuration with local changes you can run this. This
 flag can also be used to override darwin-config or nixpkgs, for more
 information on the `-I` flag look at the nix-build [manpage](https://nixos.org/manual/nix/stable/command-ref/nix-build.html).
@@ -224,6 +244,9 @@ If you're adding a module, please add yourself to `meta.maintainers`, for exampl
 
 The `or` operator takes care of graceful degradation when `lib` from Nixpkgs
 goes out of sync.
+
+For manual backports, use `git cherry-pick -x <commit>` to record the original
+commit.
 
 Feel free to contact us on Matrix if you have questions:
 * **User support:** [#macos:nixos.org](https://matrix.to/#/#macos:nixos.org)

@@ -188,7 +188,7 @@ in
       type = lib.types.either lib.types.str lib.types.attrs; # TODO utilize lib.systems.parsedPlatform
       default = cfg.hostPlatform;
       example = {
-        system = "x86_64-darwin";
+        system = "aarch64-darwin";
       };
       # Make sure that the final value has all fields for sake of other modules
       # referring to this.
@@ -201,7 +201,7 @@ in
           cfg.hostPlatform # make identical, so that `==` equality works; see https://github.com/NixOS/nixpkgs/issues/278001
         else
           elaborated;
-      defaultText = lib.literalExpression ''config.nixpkgs.hostPlatform'';
+      defaultText = lib.literalExpression "config.nixpkgs.hostPlatform";
       description = ''
         Specifies the platform on which nix-darwin should be built.
         By default, nix-darwin is built on the system where it runs, but you can
@@ -218,7 +218,7 @@ in
 
     system = lib.mkOption {
       type = lib.types.str;
-      example = "x86_64-darwin";
+      example = "aarch64-darwin";
       default =
         if opt.hostPlatform.isDefined then
           throw ''

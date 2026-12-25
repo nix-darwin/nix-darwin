@@ -62,33 +62,35 @@ let
         # Only emit cleanup-only shell variables when cleanup is enabled; otherwise shellcheck
         # treats them as unused and fails the activation script build.
         installedIds=()
-        ${if cfg.cleanup then
-          ''
-            # Parse mas list output: "ID  AppName  (version)"
-            declare -A installedApps
-            while IFS= read -r line; do
-              [[ -z "$line" ]] && continue
-              line="''${line#"''${line%%[![:space:]]*}"}"
-              id="''${line%% *}"
-              rest="''${line#"$id"}"
-              rest="''${rest#"''${rest%%[![:space:]]*}"}"
-              name="''${rest% (*}"
-              name="''${name%"''${name##*[![:space:]]}"}"
-              [[ -n "$id" ]] && {
-                installedIds+=( "$id" )
-                installedApps["$id"]="$name"
-              }
-            done <<<"$listOutput"
-          ''
-        else
-          ''
-            while IFS= read -r line; do
-              [[ -z "$line" ]] && continue
-              line="''${line#"''${line%%[![:space:]]*}"}"
-              id="''${line%% *}"
-              [[ -n "$id" ]] && installedIds+=( "$id" )
-            done <<<"$listOutput"
-          ''}
+        ${
+          if cfg.cleanup then
+            ''
+              # Parse mas list output: "ID  AppName  (version)"
+              declare -A installedApps
+              while IFS= read -r line; do
+                [[ -z "$line" ]] && continue
+                line="''${line#"''${line%%[![:space:]]*}"}"
+                id="''${line%% *}"
+                rest="''${line#"$id"}"
+                rest="''${rest#"''${rest%%[![:space:]]*}"}"
+                name="''${rest% (*}"
+                name="''${name%"''${name##*[![:space:]]}"}"
+                [[ -n "$id" ]] && {
+                  installedIds+=( "$id" )
+                  installedApps["$id"]="$name"
+                }
+              done <<<"$listOutput"
+            ''
+          else
+            ''
+              while IFS= read -r line; do
+                [[ -z "$line" ]] && continue
+                line="''${line#"''${line%%[![:space:]]*}"}"
+                id="''${line%% *}"
+                [[ -n "$id" ]] && installedIds+=( "$id" )
+              done <<<"$listOutput"
+            ''
+        }
 
         ${optionalString cfg.update ''
           runAsUser ${getExe cfg.package} update || true

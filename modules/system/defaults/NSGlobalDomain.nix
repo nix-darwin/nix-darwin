@@ -5,7 +5,8 @@ with lib;
 let
   # Should only be used with options that previously used floats defined as strings.
   inherit (config.lib.defaults.types) floatWithDeprecationError;
-in {
+in
+{
   options = {
     system.defaults.NSGlobalDomain.AppleShowAllFiles = mkOption {
       type = types.nullOr types.bool;
@@ -32,7 +33,13 @@ in {
     };
 
     system.defaults.NSGlobalDomain.AppleFontSmoothing = mkOption {
-      type = types.nullOr (types.enum [ 0 1 2 ]);
+      type = types.nullOr (
+        types.enum [
+          0
+          1
+          2
+        ]
+      );
       default = null;
       description = ''
         Sets the level of font smoothing (sub-pixel font rendering).
@@ -53,7 +60,18 @@ in {
     };
 
     system.defaults.NSGlobalDomain.AppleIconAppearanceTheme = mkOption {
-      type = types.nullOr (types.enum [ "RegularDark" "RegularAutomatic" "ClearLight" "ClearDark" "ClearAutomatic" "TintedLight" "TintedDark" "TintedAutomatic" ]);
+      type = types.nullOr (
+        types.enum [
+          "RegularDark"
+          "RegularAutomatic"
+          "ClearLight"
+          "ClearDark"
+          "ClearAutomatic"
+          "TintedLight"
+          "TintedDark"
+          "TintedAutomatic"
+        ]
+      );
       default = null;
       description = ''
         Set icon and widget style
@@ -74,7 +92,13 @@ in {
     };
 
     system.defaults.NSGlobalDomain.AppleKeyboardUIMode = mkOption {
-      type = types.nullOr (types.enum [ 0 2 3 ]);
+      type = types.nullOr (
+        types.enum [
+          0
+          2
+          3
+        ]
+      );
       default = null;
       description = ''
         Configures the keyboard control behavior. The default is 0.
@@ -102,7 +126,13 @@ in {
     };
 
     system.defaults.NSGlobalDomain.AppleShowScrollBars = mkOption {
-      type = types.nullOr (types.enum [ "WhenScrolling" "Automatic" "Always" ]);
+      type = types.nullOr (
+        types.enum [
+          "WhenScrolling"
+          "Automatic"
+          "Always"
+        ]
+      );
       default = null;
       description = ''
         When to show the scrollbars. Options are 'WhenScrolling', 'Automatic' and 'Always'.
@@ -197,8 +227,22 @@ in {
       '';
     };
 
+    system.defaults.NSGlobalDomain.NSMenuEnableActionImages = mkOption {
+      type = types.nullOr types.bool;
+      default = null;
+      description = ''
+        Whether to show icons in menu items. The default is true.
+      '';
+    };
+
     system.defaults.NSGlobalDomain.AppleWindowTabbingMode = mkOption {
-      type = types.nullOr (types.enum [ "manual" "always" "fullscreen" ]);
+      type = types.nullOr (
+        types.enum [
+          "manual"
+          "always"
+          "fullscreen"
+        ]
+      );
       default = null;
       description = ''
         Sets the window tabbing when opening a new document: 'manual', 'always', or 'fullscreen'. The default is 'fullscreen'.
@@ -222,7 +266,13 @@ in {
     };
 
     system.defaults.NSGlobalDomain.NSTableViewDefaultSizeMode = mkOption {
-      type = types.nullOr (types.enum [ 1 2 3 ]);
+      type = types.nullOr (
+        types.enum [
+          1
+          2
+          3
+        ]
+      );
       default = null;
       description = ''
         Sets the size of the finder sidebar icons: 1 (small), 2 (medium) or 3 (large). The default is 3.
@@ -258,7 +308,7 @@ in {
       default = null;
       example = 0.20;
       description = ''
-        Sets the speed speed of window resizing. The default is given in the example.
+        Sets the speed of window resizing. The default is given in the example.
       '';
     };
 
@@ -431,7 +481,12 @@ in {
     };
 
     system.defaults.NSGlobalDomain.AppleMeasurementUnits = mkOption {
-      type = types.nullOr (types.enum [ "Centimeters" "Inches" ]);
+      type = types.nullOr (
+        types.enum [
+          "Centimeters"
+          "Inches"
+        ]
+      );
       default = null;
       description = ''
         Whether to use centimeters (metric) or inches (US, UK) as the measurement unit. The default is based on region settings.
@@ -439,7 +494,12 @@ in {
     };
 
     system.defaults.NSGlobalDomain.AppleMetricUnits = mkOption {
-      type = types.nullOr (types.enum [ 0 1 ]);
+      type = types.nullOr (
+        types.enum [
+          0
+          1
+        ]
+      );
       default = null;
       description = ''
         Whether to use the metric system. The default is based on region settings.
@@ -447,7 +507,12 @@ in {
     };
 
     system.defaults.NSGlobalDomain.AppleTemperatureUnit = mkOption {
-      type = types.nullOr (types.enum [ "Celsius" "Fahrenheit" ]);
+      type = types.nullOr (
+        types.enum [
+          "Celsius"
+          "Fahrenheit"
+        ]
+      );
       default = null;
       description = ''
         Whether to use Celsius or Fahrenheit. The default is based on region settings.
@@ -467,6 +532,15 @@ in {
       default = null;
       description = ''
         Whether to autohide the menu bar. The default is false.
+      '';
+    };
+
+    system.defaults.NSGlobalDomain.AppleReduceDesktopTinting = mkOption {
+      type = types.nullOr types.bool;
+      default = null;
+      description = ''
+        Whether to tint the current window background with the color of the system wallpaper.
+        The default is to tint the current window background with the color of the system wallpaper, so the setting is inverted.
       '';
     };
 

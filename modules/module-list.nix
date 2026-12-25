@@ -23,6 +23,7 @@
   ./system/defaults/GlobalPreferences.nix
   ./system/defaults/CustomPreferences.nix
   ./system/defaults/clock.nix
+  ./system/defaults/desktopservices.nix
   ./system/defaults/dock.nix
   ./system/defaults/finder.nix
   ./system/defaults/hitoolbox.nix
@@ -57,6 +58,7 @@
   ./nix/nixpkgs.nix
   ./nix/nixpkgs-flake.nix
   ./environment
+  ./environment/apple-developer-tools.nix
   ./fonts
   ./launchd
   ./power
@@ -92,6 +94,7 @@
   ./services/openssh.nix
   ./services/postgresql
   ./services/privoxy
+  ./services/rayfish.nix
   ./services/redis
   ./services/sketchybar
   ./services/skhd
@@ -102,6 +105,7 @@
   ./services/tailscale.nix
   ./services/trezord.nix
   ./services/wg-quick.nix
+  ./services/xquartz.nix
   ./services/yabai
   ./services/nextdns
   ./services/jankyborders
@@ -116,6 +120,7 @@
   ./programs/man.nix
   ./programs/mas.nix
   ./programs/info
+  ./programs/nh.nix
   ./programs/nix-index
   ./programs/ssh.nix
   ./programs/tmux.nix

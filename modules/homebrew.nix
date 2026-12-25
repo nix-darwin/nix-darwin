@@ -1,5 +1,11 @@
 # Created by: https://github.com/malob
-{ config, lib, options, pkgs, ... }:
+{
+  config,
+  lib,
+  options,
+  pkgs,
+  ...
+}:
 
 with lib;
 
@@ -8,68 +14,96 @@ let
 
   brewfileFile = pkgs.writeText "Brewfile" cfg.brewfile;
 
-  reconciliationIdentity = pkgs.writeText "homebrew-activation-identity" (builtins.toJSON {
-    version = 1;
-    inherit (cfg) brewfile prefix user;
-    inherit (cfg.onActivation) cleanup extraEnv;
-  });
+  reconciliationIdentity = pkgs.writeText "homebrew-activation-identity" (
+    builtins.toJSON {
+      version = 1;
+      inherit (cfg) brewfile prefix user;
+      inherit (cfg.onActivation) cleanup extraEnv;
+    }
+  );
 
   # Brewfile creation helper functions -------------------------------------------------------------
 
-  mkBrewfileSectionString = heading: entries: optionalString (entries != [ ]) ''
-    # ${heading}
-    ${concatStringsSep "\n" (unique (map (v: v.brewfileLine or v) entries))}
+  mkBrewfileSectionString =
+    heading: entries:
+    optionalString (entries != [ ]) ''
+      # ${heading}
+      ${concatStringsSep "\n" (unique (map (v: v.brewfileLine or v) entries))}
 
-  '';
+    '';
 
-  mkBrewfileLineValueString = v:
-    if isInt v then toString v
-    else if isFloat v then strings.floatToString v
-    else if isBool v then boolToString v
-    else if isString v then ''"${v}"''
-    else if isAttrs v then "{ ${concatStringsSep ", " (mapAttrsToList (n: v': "${n}: ${mkBrewfileLineValueString v'}") v)} }"
-    else if isList v then "[${concatMapStringsSep ", " mkBrewfileLineValueString v}]"
-    else abort "The value: ${generators.toPretty v} is not a valid Brewfile value.";
+  mkBrewfileLineValueString =
+    v:
+    if isInt v then
+      toString v
+    else if isFloat v then
+      strings.floatToString v
+    else if isBool v then
+      boolToString v
+    else if isString v then
+      ''"${v}"''
+    else if isAttrs v then
+      "{ ${concatStringsSep ", " (mapAttrsToList (n: v': "${n}: ${mkBrewfileLineValueString v'}") v)} }"
+    else if isList v then
+      "[${concatMapStringsSep ", " mkBrewfileLineValueString v}]"
+    else
+      abort "The value: ${generators.toPretty v} is not a valid Brewfile value.";
 
-  mkBrewfileLineOptionsListString = attrs:
-    concatStringsSep ", " (mapAttrsToList (n: v: "${n}: ${v}") attrs);
+  mkBrewfileLineOptionsListString =
+    attrs: concatStringsSep ", " (mapAttrsToList (n: v: "${n}: ${v}") attrs);
 
   # Renders a Brewfile option that can be either a bool or a Ruby symbol (e.g. `:overwrite`).
-  mkBrewfileLineBoolOrSymbolString = name: config: sCfg:
+  mkBrewfileLineBoolOrSymbolString =
+    name: config: sCfg:
     optionalString (hasAttr name sCfg) (
-      ", ${name}: " + (
-        if isBool config.${name} then sCfg.${name}
-        else ":${config.${name}}"
-      )
+      ", ${name}: " + (if isBool config.${name} then sCfg.${name} else ":${config.${name}}")
     );
-
 
   # Option and submodule helper functions ----------------------------------------------------------
 
-  mkShellIntegrationOption = shell: mkEnableOption ''
-    Homebrew ${shell} shell integration, which sets up Homebrew's environment
-    and shell completions
-  '';
+  mkShellIntegrationOption =
+    shell:
+    mkEnableOption ''
+      Homebrew ${shell} shell integration, which sets up Homebrew's environment
+      and shell completions
+    '';
 
-  mkNullOrBoolOption = args: mkOption (args // {
-    type = types.nullOr types.bool;
-    default = null;
-  });
+  mkNullOrBoolOption =
+    args:
+    mkOption (
+      args
+      // {
+        type = types.nullOr types.bool;
+        default = null;
+      }
+    );
 
-  mkNullOrStrOption = args: mkOption (args // {
-    type = types.nullOr types.str;
-    default = null;
-  });
+  mkNullOrStrOption =
+    args:
+    mkOption (
+      args
+      // {
+        type = types.nullOr types.str;
+        default = null;
+      }
+    );
 
-  mkInternalOption = args: mkOption (args // {
-    visible = false;
-    internal = true;
-    readOnly = true;
-  });
+  mkInternalOption =
+    args:
+    mkOption (
+      args
+      // {
+        visible = false;
+        internal = true;
+        readOnly = true;
+      }
+    );
 
-  mkProcessedSubmodConfig = attrs: mapAttrs (_: mkBrewfileLineValueString)
-    (filterAttrsRecursive (n: v: n != "_module" && n != "brewfileLine" && v != null) attrs);
-
+  mkProcessedSubmodConfig =
+    attrs:
+    mapAttrs (_: mkBrewfileLineValueString) (
+      filterAttrsRecursive (n: v: n != "_module" && n != "brewfileLine" && v != null) attrs
+    );
 
   # Submodules -------------------------------------------------------------------------------------
   # Option values and descriptions of Brewfile entries are sourced/derived from:
@@ -82,7 +116,12 @@ let
   onActivationOptions = { config, ... }: {
     options = {
       cleanup = mkOption {
-        type = types.enum [ "none" "check" "uninstall" "zap" ];
+        type = types.enum [
+          "none"
+          "check"
+          "uninstall"
+          "zap"
+        ];
         default = "none";
         example = "uninstall";
         description = ''
@@ -199,28 +238,30 @@ let
     };
 
     config = {
-      brewBundleCmd = { onlyCheck }: concatStringsSep " " (
-        [
-          ''PATH="${cfg.prefix}/bin:${lib.makeBinPath [ pkgs.mas ]}:$PATH"''
-          "sudo"
-          "--preserve-env=PATH"
-          "--user=${escapeShellArg cfg.user}"
-          "--set-home"
-          "env"
-        ]
-        ++ optional (onlyCheck || !config.autoUpdate) "HOMEBREW_NO_AUTO_UPDATE=1"
-        ++ mapAttrsToList (k: v: "${k}=${escapeShellArg v}") config.extraEnv
-        ++ [ "brew bundle --file='${brewfileFile}'" ]
-        ++ (
-          if onlyCheck then
-            [ "cleanup 2>&1" ]
-          else
-            optional (!config.upgrade) "--no-upgrade"
-            ++ optional (config.cleanup == "uninstall") "--force-cleanup"
-            ++ optional (config.cleanup == "zap") "--zap --force-cleanup"
-            ++ config.extraFlags
-        )
-      );
+      brewBundleCmd =
+        { onlyCheck }:
+        concatStringsSep " " (
+          [
+            ''PATH="${cfg.prefix}/bin:${lib.makeBinPath [ pkgs.mas ]}:$PATH"''
+            "sudo"
+            "--preserve-env=PATH"
+            "--user=${escapeShellArg cfg.user}"
+            "--set-home"
+            "env"
+          ]
+          ++ optional (onlyCheck || !config.autoUpdate) "HOMEBREW_NO_AUTO_UPDATE=1"
+          ++ mapAttrsToList (k: v: "${k}=${escapeShellArg v}") config.extraEnv
+          ++ [ "brew bundle --file='${brewfileFile}'" ]
+          ++ (
+            if onlyCheck then
+              [ "cleanup 2>&1" ]
+            else
+              optional (!config.upgrade) "--no-upgrade"
+              ++ optional (config.cleanup == "uninstall") "--force-cleanup"
+              ++ optional (config.cleanup == "zap") "--zap --force-cleanup"
+              ++ config.extraFlags
+          )
+        );
 
       inventoryCmd = concatStringsSep " " (
         [
@@ -257,40 +298,42 @@ let
         ]
       );
 
-      skipBundleIfUnchangedCmd = {
-        stateDir ? "/var/db/nix-darwin/homebrew",
-        inventoryCmd ? config.inventoryCmd,
-        bundleCmd ? config.brewBundleCmd { onlyCheck = false; }
-      }: ''
-        (
-          set -e
+      skipBundleIfUnchangedCmd =
+        {
+          stateDir ? "/var/db/nix-darwin/homebrew",
+          inventoryCmd ? config.inventoryCmd,
+          bundleCmd ? config.brewBundleCmd { onlyCheck = false; },
+        }:
+        ''
+          (
+            set -e
 
-          homebrewStateDir=${escapeShellArg stateDir}
-          homebrewState="$homebrewStateDir/activation-state"
-          mkdir -p "$homebrewStateDir"
-          homebrewStateNext=$(mktemp "$homebrewStateDir/.activation-state.XXXXXX")
-          trap 'rm -f "$homebrewStateNext"' EXIT
+            homebrewStateDir=${escapeShellArg stateDir}
+            homebrewState="$homebrewStateDir/activation-state"
+            mkdir -p "$homebrewStateDir"
+            homebrewStateNext=$(mktemp "$homebrewStateDir/.activation-state.XXXXXX")
+            trap 'rm -f "$homebrewStateNext"' EXIT
 
-          writeHomebrewState() {
-            printf '%s\n' ${escapeShellArg reconciliationIdentity} > "$homebrewStateNext"
-            homebrewInventory=$(${inventoryCmd})
-            printf '%s\n' "$homebrewInventory" >> "$homebrewStateNext"
-          }
+            writeHomebrewState() {
+              printf '%s\n' ${escapeShellArg reconciliationIdentity} > "$homebrewStateNext"
+              homebrewInventory=$(${inventoryCmd})
+              printf '%s\n' "$homebrewInventory" >> "$homebrewStateNext"
+            }
 
-          writeHomebrewState
-
-          if cmp -s "$homebrewState" "$homebrewStateNext"; then
-            echo >&2 "Homebrew inventory unchanged, skipping bundle."
-          else
-            ${bundleCmd}
             writeHomebrewState
-            mv -f "$homebrewStateNext" "$homebrewState"
-          fi
 
-          rm -f "$homebrewStateNext"
-          trap - EXIT
-        )
-      '';
+            if cmp -s "$homebrewState" "$homebrewStateNext"; then
+              echo >&2 "Homebrew inventory unchanged, skipping bundle."
+            else
+              ${bundleCmd}
+              writeHomebrewState
+              mv -f "$homebrewStateNext" "$homebrewState"
+            fi
+
+            rm -f "$homebrewStateNext"
+            trap - EXIT
+          )
+        '';
     };
   };
 
@@ -337,8 +380,14 @@ let
       # ignored. We keep both definitions with null defaults to detect explicit user
       # configuration and emit a warning below. We can't use `mkRemovedOptionModule` because
       # `homebrew.global` is a submodule.
-      lockfiles = mkOption { visible = false; default = null; };
-      noLock = mkOption { visible = false; default = null; };
+      lockfiles = mkOption {
+        visible = false;
+        default = null;
+      };
+      noLock = mkOption {
+        visible = false;
+        default = null;
+      };
 
       homebrewEnvironmentVariables = mkInternalOption { type = types.attrs; };
     };
@@ -407,8 +456,7 @@ let
         brewfileLine =
           "tap ${sCfg.name}"
           + optionalString (sCfg ? clone_target) ", ${sCfg.clone_target}"
-          + optionalString (sCfg ? force_auto_update)
-            ", force_auto_update: ${sCfg.force_auto_update}"
+          + optionalString (sCfg ? force_auto_update) ", force_auto_update: ${sCfg.force_auto_update}"
           + optionalString config.trusted ", trusted: true";
       };
   };
@@ -564,9 +612,7 @@ let
         sCfg = mkProcessedSubmodConfig config;
       in
       {
-        brewfileLine =
-          if sCfg == { } then null
-          else "cask_args ${mkBrewfileLineOptionsListString sCfg}";
+        brewfileLine = if sCfg == { } then null else "cask_args ${mkBrewfileLineOptionsListString sCfg}";
       };
   };
 
@@ -593,7 +639,14 @@ let
         '';
       };
       restart_service = mkOption {
-        type = with types; nullOr (either bool (enum [ "changed" "always" ]));
+        type =
+          with types;
+          nullOr (
+            either bool (enum [
+              "changed"
+              "always"
+            ])
+          );
         default = null;
         description = ''
           Whether to run {command}`brew services restart` for the formula and register it to
@@ -664,7 +717,12 @@ let
     config =
       let
         sCfg = mkProcessedSubmodConfig config;
-        sCfgSubset = removeAttrs sCfg [ "name" "restart_service" "link" "trusted" ];
+        sCfgSubset = removeAttrs sCfg [
+          "name"
+          "restart_service"
+          "link"
+          "trusted"
+        ];
       in
       {
         brewfileLine =
@@ -734,7 +792,10 @@ let
     config =
       let
         sCfg = mkProcessedSubmodConfig config;
-        sCfgSubset = removeAttrs sCfg [ "name" "trusted" ];
+        sCfgSubset = removeAttrs sCfg [
+          "name"
+          "trusted"
+        ];
       in
       {
         brewfileLine =
@@ -751,8 +812,12 @@ in
   imports = [
     (mkRenamedOptionModule [ "homebrew" "autoUpdate" ] [ "homebrew" "onActivation" "autoUpdate" ])
     (mkRenamedOptionModule [ "homebrew" "cleanup" ] [ "homebrew" "onActivation" "cleanup" ])
-    (mkRemovedOptionModule [ "homebrew" "brewPrefix" ] "`homebrew.brewPrefix` has been renamed to `homebrew.prefix` and its semantics changed: the old option pointed to the bin directory (e.g., `/opt/homebrew/bin`), while the new option points to the Homebrew prefix (e.g., `/opt/homebrew`), matching `brew --prefix`. Please replace `homebrew.brewPrefix` with `homebrew.prefix`, removing the trailing `/bin` if present.")
-    (mkRemovedOptionModule [ "homebrew" "whalebrews" ] "Whalebrew support was removed from Homebrew Bundle in Homebrew 4.7.0 (Nov 2025). `whalebrew` entries in a Brewfile now cause `brew bundle` to fail. Please manage Whalebrew images directly using the `whalebrew` CLI.")
+    (mkRemovedOptionModule [ "homebrew" "brewPrefix" ]
+      "`homebrew.brewPrefix` has been renamed to `homebrew.prefix` and its semantics changed: the old option pointed to the bin directory (e.g., `/opt/homebrew/bin`), while the new option points to the Homebrew prefix (e.g., `/opt/homebrew`), matching `brew --prefix`. Please replace `homebrew.brewPrefix` with `homebrew.prefix`, removing the trailing `/bin` if present."
+    )
+    (mkRemovedOptionModule [ "homebrew" "whalebrews" ]
+      "Whalebrew support was removed from Homebrew Bundle in Homebrew 4.7.0 (Nov 2025). `whalebrew` entries in a Brewfile now cause `brew bundle` to fail. Please manage Whalebrew images directly using the `whalebrew` CLI."
+    )
   ];
 
   options.homebrew = {
@@ -797,15 +862,9 @@ in
 
     prefix = mkOption {
       type = types.str;
-      default = if pkgs.stdenv.hostPlatform.isAarch64 then "/opt/homebrew" else "/usr/local";
-      defaultText = literalExpression ''
-        if pkgs.stdenv.hostPlatform.isAarch64 then "/opt/homebrew"
-        else "/usr/local"
-      '';
+      default = "/opt/homebrew";
       description = ''
         The Homebrew prefix directory, i.e., the value that {command}`brew --prefix` returns.
-        The default is automatically set based on your system's platform, and should only need
-        to be changed if you manually installed Homebrew in a non-standard location.
       '';
     };
 
@@ -1023,7 +1082,6 @@ in
       '';
     };
 
-
     extraConfig = mkOption {
       type = types.lines;
       default = "";
@@ -1040,14 +1098,17 @@ in
     };
   };
 
-
   # Implementation ---------------------------------------------------------------------------------
 
   config = {
 
     warnings = [
-      (mkIf (options.homebrew.autoUpdate.isDefined || options.homebrew.cleanup.isDefined) "The `homebrew' module no longer upgrades outdated formulae and apps by default during `nix-darwin' system activation. To enable upgrading, set `homebrew.onActivation.upgrade = true'.")
-      (mkIf (cfg.global.noLock != null || cfg.global.lockfiles != null) "The options `homebrew.global.noLock' and `homebrew.global.lockfiles' have been deprecated. Homebrew Bundle removed lockfile support in Homebrew 4.4.0 (Oct 2024), so these options no longer have any effect. Please remove them from your configuration.")
+      (mkIf (options.homebrew.autoUpdate.isDefined || options.homebrew.cleanup.isDefined)
+        "The `homebrew' module no longer upgrades outdated formulae and apps by default during `nix-darwin' system activation. To enable upgrading, set `homebrew.onActivation.upgrade = true'."
+      )
+      (mkIf (cfg.global.noLock != null || cfg.global.lockfiles != null)
+        "The options `homebrew.global.noLock' and `homebrew.global.lockfiles' have been deprecated. Homebrew Bundle removed lockfile support in Homebrew 4.4.0 (Oct 2024), so these options no longer have any effect. Please remove them from your configuration."
+      )
       (mkIf (hasSuffix "/bin" cfg.prefix) "`homebrew.prefix` should be the Homebrew prefix directory (e.g., `/opt/homebrew`), not the bin directory. The value should match what `brew --prefix` returns. Did you mean to remove the trailing `/bin`?")
     ];
 
@@ -1081,32 +1142,36 @@ in
         message = "`homebrew.onActivation.skipBundleIfUnchanged` does not support `homebrew.extraConfig`.";
       }
       {
-        assertion = !cfg.onActivation.skipBundleIfUnchanged
-          || !any
-          (brew:
+        assertion =
+          !cfg.onActivation.skipBundleIfUnchanged
+          || !any (
+            brew:
             brew.conflicts_with != null
-              || brew.link != null
-              || brew.restart_service != null
-              || brew.start_service != null
-          )
-          cfg.brews;
+            || brew.link != null
+            || brew.restart_service != null
+            || brew.start_service != null
+          ) cfg.brews;
         message = "`homebrew.onActivation.skipBundleIfUnchanged` does not support formula state options (`conflicts_with`, `link`, `restart_service`, or `start_service`).";
       }
     ];
 
-    system.requiresPrimaryUser = mkIf (cfg.enable && options.homebrew.user.highestPrio == (mkOptionDefault {}).priority) [
-      "homebrew.enable"
-    ];
+    system.requiresPrimaryUser =
+      mkIf (cfg.enable && options.homebrew.user.highestPrio == (mkOptionDefault { }).priority)
+        [
+          "homebrew.enable"
+        ];
 
     homebrew.brewfile =
       "# Created by `nix-darwin`'s `homebrew` module\n\n"
       + mkBrewfileSectionString "Taps" cfg.taps
-      + mkBrewfileSectionString "Arguments for all casks"
-        (optional (cfg.caskArgs.brewfileLine != null) cfg.caskArgs)
+      + mkBrewfileSectionString "Arguments for all casks" (
+        optional (cfg.caskArgs.brewfileLine != null) cfg.caskArgs
+      )
       + mkBrewfileSectionString "Brews" cfg.brews
       + mkBrewfileSectionString "Casks" cfg.casks
-      + mkBrewfileSectionString "Mac App Store apps"
-        (mapAttrsToList (n: id: ''mas "${n}", id: ${toString id}'') cfg.masApps)
+      + mkBrewfileSectionString "Mac App Store apps" (
+        mapAttrsToList (n: id: ''mas "${n}", id: ${toString id}'') cfg.masApps
+      )
       + mkBrewfileSectionString "Visual Studio Code extensions" (map (v: ''vscode "${v}"'') cfg.vscode)
       + mkBrewfileSectionString "Go packages" (map (v: ''go "${v}"'') cfg.goPackages)
       + mkBrewfileSectionString "Cargo packages" (map (v: ''cargo "${v}"'') cfg.cargoPackages)
@@ -1144,7 +1209,9 @@ in
     system.checks.text = mkIf (cfg.enable && cfg.onActivation.cleanup == "check") ''
       if [ -f "${cfg.prefix}/bin/brew" ]; then
         homebrewCleanupExitCode=0
-        homebrewCleanupResult=$(${cfg.onActivation.brewBundleCmd { onlyCheck = true; }}) || homebrewCleanupExitCode=$?
+        homebrewCleanupResult=$(${
+          cfg.onActivation.brewBundleCmd { onlyCheck = true; }
+        }) || homebrewCleanupExitCode=$?
         if [ "$homebrewCleanupExitCode" -eq 1 ]; then
           printf >&2 '\e[1;31merror: found Homebrew packages not listed in the Brewfile, aborting activation\e[0m\n'
           printf >&2 '%s\n' "$homebrewCleanupResult"
@@ -1166,9 +1233,12 @@ in
       # Homebrew Bundle
       echo >&2 "Homebrew bundle..."
       if [ -f "${cfg.prefix}/bin/brew" ]; then
-        ${if cfg.onActivation.skipBundleIfUnchanged
-          then cfg.onActivation.skipBundleIfUnchangedCmd { }
-          else cfg.onActivation.brewBundleCmd { onlyCheck = false; }}
+        ${
+          if cfg.onActivation.skipBundleIfUnchanged then
+            cfg.onActivation.skipBundleIfUnchangedCmd { }
+          else
+            cfg.onActivation.brewBundleCmd { onlyCheck = false; }
+        }
       else
         echo -e "\e[1;31merror: Homebrew is not installed, skipping...\e[0m" >&2
       fi

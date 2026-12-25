@@ -9,27 +9,27 @@ let
   cfg = config.services.aerospace;
 
   format = pkgs.formats.toml { };
-  filterAttrsRecursive = pred: set:
+  filterAttrsRecursive =
+    pred: set:
     lib.listToAttrs (
       lib.concatMap (
-        name: let
+        name:
+        let
           v = set.${name};
         in
-          if pred v
-          then [
+        if pred v then
+          [
             (lib.nameValuePair name (
-              if lib.isAttrs v
-              then filterAttrsRecursive pred v
-              else if lib.isList v
-              then
-                (map (i:
-                  if lib.isAttrs i
-                  then filterAttrsRecursive pred i
-                  else i) (lib.filter pred v))
-              else v
+              if lib.isAttrs v then
+                filterAttrsRecursive pred v
+              else if lib.isList v then
+                (map (i: if lib.isAttrs i then filterAttrsRecursive pred i else i) (lib.filter pred v))
+              else
+                v
             ))
           ]
-          else []
+        else
+          [ ]
       ) (lib.attrNames set)
     );
   filterNulls = filterAttrsRecursive (v: v != null);
@@ -99,37 +99,54 @@ in
               type = listOf (submodule {
                 options = {
                   "if" = lib.mkOption {
-                    type = submodule {
-                      options = {
-                        app-id = lib.mkOption {
-                          type = nullOr str;
-                          default = null;
-                          description = "The application ID to match (optional).";
+                    type = nullOr (oneOf [
+                      # The recommended form (version >= 0.21.0-Beta)
+                      str
+                      # The legacy attribute-set form (`if.*` keys)
+                      (submodule {
+                        options = {
+                          app-id = lib.mkOption {
+                            type = nullOr str;
+                            default = null;
+                            description = "The application ID to match (optional).";
+                          };
+                          workspace = lib.mkOption {
+                            type = nullOr str;
+                            default = null;
+                            description = "The workspace name to match (optional).";
+                          };
+                          window-title-regex-substring = lib.mkOption {
+                            type = nullOr str;
+                            default = null;
+                            description = "Substring to match in the window title (optional).";
+                          };
+                          app-name-regex-substring = lib.mkOption {
+                            type = nullOr str;
+                            default = null;
+                            description = "Regex substring to match the app name (optional).";
+                          };
+                          during-aerospace-startup = lib.mkOption {
+                            type = nullOr bool;
+                            default = null;
+                            description = "Whether to match during aerospace startup (optional).";
+                          };
                         };
-                        workspace = lib.mkOption {
-                          type = nullOr str;
-                          default = null;
-                          description = "The workspace name to match (optional).";
-                        };
-                        window-title-regex-substring = lib.mkOption {
-                          type = nullOr str;
-                          default = null;
-                          description = "Substring to match in the window title (optional).";
-                        };
-                        app-name-regex-substring = lib.mkOption {
-                          type = nullOr str;
-                          default = null;
-                          description = "Regex substring to match the app name (optional).";
-                        };
-                        during-aerospace-startup = lib.mkOption {
-                          type = nullOr bool;
-                          default = null;
-                          description = "Whether to match during aerospace startup (optional).";
-                        };
-                      };
-                    };
-                    default = { };
-                    description = "Conditions for detecting a window.";
+                      })
+                    ]);
+                    default = null;
+                    example = "test %{app-bundle-id} = com.apple.systempreferences";
+                    description = ''
+                      Condition that a detected window must match for the commands to run.
+
+                      The recommended form is a command string, for example
+                      `"test %{app-bundle-id} = com.apple.systempreferences"`. See
+                      <link xlink:href="https://nikitabobko.github.io/AeroSpace/guide#on-window-detected-callback"/>
+                      for details.
+
+                      The legacy attribute-set form is still supported but
+                      soft-deprecated by AeroSpace. See
+                      <link xlink:href="https://nikitabobko.github.io/AeroSpace/guide#legacy-on-window-detected-syntax"/>.
+                    '';
                   };
                   check-further-callbacks = lib.mkOption {
                     type = nullOr bool;
@@ -137,8 +154,14 @@ in
                     description = "Whether to check further callbacks after this rule (optional).";
                   };
                   run = lib.mkOption {
-                    type = oneOf [str (listOf str)];
-                    example = ["move-node-to-workspace m" "resize-node"];
+                    type = oneOf [
+                      str
+                      (listOf str)
+                    ];
+                    example = [
+                      "move-node-to-workspace m"
+                      "resize-node"
+                    ];
                     description = "Commands to execute when the conditions match (required).";
                   };
                 };
@@ -146,21 +169,22 @@ in
               default = [ ];
               example = [
                 {
-                  "if" = {
-                    app-id = "Another.Cool.App";
-                    workspace = "cool-workspace";
-                    window-title-regex-substring = "Title";
-                    app-name-regex-substring = "CoolApp";
-                    during-aerospace-startup = false;
-                  };
+                  "if" = "test %{app-bundle-id} = com.apple.systempreferences";
                   check-further-callbacks = false;
-                  run = ["move-node-to-workspace m" "resize-node"];
+                  run = [
+                    "move-node-to-workspace m"
+                    "resize-node"
+                  ];
                 }
               ];
               description = "Commands to run every time a new window is detected with optional conditions.";
             };
             workspace-to-monitor-force-assignment = lib.mkOption {
-              type = attrsOf (oneOf [int str (listOf str)]);
+              type = attrsOf (oneOf [
+                int
+                str
+                (listOf str)
+              ]);
               default = { };
               description = ''
                 Map workspaces to specific monitors.
@@ -172,7 +196,10 @@ in
                 "3" = "secondary"; # Secondary monitor (non-main).
                 "4" = "built-in"; # Built-in display.
                 "5" = "^built-in retina display$"; # Regex for the built-in retina display.
-                "6" = ["secondary" "dell"]; # Match first pattern in the list.
+                "6" = [
+                  "secondary"
+                  "dell"
+                ]; # Match first pattern in the list.
               };
             };
             on-focus-changed = lib.mkOption {
