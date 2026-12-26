@@ -660,6 +660,9 @@ let
           itself.
         '';
       };
+      openAtLogin = mkEnableOption ''
+        opening this cask's app when {option}`system.primaryUser` logs in.
+        For casks without exactly one app target, use {option}`system.openAtLogin` instead'';
       postinstall = mkNullOrStrOption {
         description = ''
           A shell command to run after the cask is installed or upgraded. The command is passed to
@@ -697,6 +700,7 @@ let
         sCfg = mkProcessedSubmodConfig config;
         sCfgSubset = removeAttrs sCfg [
           "name"
+          "openAtLogin"
           "trusted"
         ];
       in
