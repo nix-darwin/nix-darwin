@@ -124,6 +124,7 @@ in
       ${cfg.activationScripts.extraActivation.text}
       ${cfg.activationScripts.groups.text}
       ${cfg.activationScripts.users.text}
+      ${cfg.activationScripts.previousLoginItems.text}
       ${cfg.activationScripts.applications.text}
       ${cfg.activationScripts.pam.text}
       ${cfg.activationScripts.patches.text}
@@ -142,6 +143,7 @@ in
       ${cfg.activationScripts.nvram.text}
       ${cfg.activationScripts.mas.text}
       ${cfg.activationScripts.homebrew.text}
+      ${cfg.activationScripts.loginItems.text}
 
       ${cfg.activationScripts.postActivation.text}
 
