@@ -62,6 +62,52 @@
       pathsToLink = [ "/Applications" ];
     };
 
+    system.build.copyApplications = pkgs.writeShellScript "copy-applications" ''
+      set -eu
+
+      source=$1
+      destination=$2
+
+      rsyncFlags=(
+        # Nix normalizes store mtimes, so rsync's default check can miss changes
+        # to same-size files. Checksums cost an extra read but catch them.
+        --checksum
+
+        # Follow links outside the copied tree so store bundles become real
+        # directories. The nixpkgs setup hook make-symlinks-relative.sh makes
+        # links within an output relative, so rsync preserves those that stay
+        # inside the bundle.
+        --copy-unsafe-links
+
+        --archive
+        # Let LaunchServices detect upgrades by the new executable's mtime.
+        --no-times
+        --delete
+        --chmod=-w
+        --no-group
+        --no-owner
+      )
+
+      ${lib.getExe pkgs.rsync} "''${rsyncFlags[@]}" "$source" "$destination"
+
+      # LaunchServices detects upgrades by checking the modification dates of
+      # the bundle and its executable. It skips the executable check if the
+      # previously registered timestamp is at or before 2001-01-01 00:00:00 UTC.
+      #
+      # Nix sets mtime = 1 (1970-01-01 00:00:01 UTC) in the store. Earlier
+      # activations preserved this timestamp because --archive implies --times.
+      # --no-times prevents this on new copies but doesn't repair existing ones
+      # when rsync skips unchanged files and directories.
+      #
+      # Touch affected bundles, including nested helpers, to force re-registration.
+      # Touch their executables too so subsequent upgrades are detected.
+      find "$destination" \
+        \( -type d -name '*.app' \
+           -o -type f -path '*.app/Contents/MacOS/*' -perm -100 \) \
+        ! -newermt '1970-01-01 00:00:01 UTC' \
+        -exec touch -hm {} +
+    '';
+
     system.activationScripts.applications.text = ''
       # Set up applications.
       echo "setting up /Applications/Nix Apps..." >&2
@@ -81,24 +127,7 @@
 
       mkdir -p "$targetFolder"
 
-      rsyncFlags=(
-        # mtime is standardized in the nix store, which would leave only file size to distinguish files.
-        # Thus we need checksums, despite the speed penalty.
-        --checksum
-        # Converts all symlinks pointing outside of the copied tree (thus unsafe) into real files and directories.
-        # This neatly converts all the symlinks pointing to application bundles in the nix store into
-        # real directories, without breaking any relative symlinks inside of application bundles.
-        # This is good enough, because the make-symlinks-relative.sh setup hook converts all $out internal
-        # symlinks to relative ones.
-        --copy-unsafe-links
-        --archive
-        --delete
-        --chmod=-w
-        --no-group
-        --no-owner
-      )
-
-      ${lib.getExe pkgs.rsync} "''${rsyncFlags[@]}" ${config.system.build.applications}/Applications/ "$targetFolder"
+      ${config.system.build.copyApplications} ${config.system.build.applications}/Applications/ "$targetFolder"
     '';
   };
 }
