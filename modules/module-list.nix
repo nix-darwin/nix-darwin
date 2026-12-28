@@ -47,6 +47,7 @@
   ./system/nvram.nix
   ./system/patches.nix
   ./system/shells.nix
+  ./system/spotlight.nix
   ./system/startup.nix
   ./system/version.nix
   ./time
