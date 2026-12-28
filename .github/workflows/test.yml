@@ -84,6 +84,10 @@ jobs:
         sudo darwin-rebuild switch
 
         hello
+    - name: Test PF on loopback
+      run: |
+        . /etc/bashrc
+        sudo tests/test-pf.sh
     - name: Test uninstallation of nix-darwin
       run: |
         # We need to specify `--extra-experimental-features` because `experimental-features` is set by
