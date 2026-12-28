@@ -13,6 +13,8 @@ let
 in
 
 {
+  system.primaryUser = "alice";
+  system.openAtLogin = [ "/Applications/My App.app" ];
   homebrew.enable = true;
 
   homebrew.user = "test-homebrew-user";
@@ -60,6 +62,7 @@ in
     "google-chrome"
     {
       name = "firefox";
+      openAtLogin = true;
       args = {
         appdir = "~/my-apps/Applications";
       };
@@ -109,6 +112,7 @@ in
     ${mkTest "postgresql@16" ''brew "postgresql@16", postinstall: "''${HOMEBREW_PREFIX}/opt/postgresql@16/bin/postgres -D ''${HOMEBREW_PREFIX}/var/postgresql@16"''}
 
     echo "checking cask entries in Brewfile" >&2
+    (! grep -F openAtLogin <<< "$bf")
     ${mkTest "google-chrome" ''cask "google-chrome"''}
     ${mkTest "firefox" ''cask "firefox", args: { appdir: "~/my-apps/Applications" }''}
     ${mkTest "opera" ''cask "opera", greedy: true''}
@@ -126,6 +130,37 @@ in
 
     echo "checking cargo entries in Brewfile" >&2
     ${mkTest "ripgrep" ''cargo "ripgrep"''}
+
+    echo "checking login items" >&2
+    sudo() {
+      [[ $* == "--user=test-homebrew-user --set-home -- /opt/homebrew/bin/brew info --cask --json=v2 -- firefox" ]] || return 1
+      echo "$info"
+    }
+    realpath() { shift 2; printf '%s\n' "$@"; }
+    id() { echo 502; }
+    launchctl() {
+      if [[ $1 == print ]]; then test -z "$offline"; return; fi
+      printf '%s\n' "$4" "''${@: -2}"
+    }
+    export -f id sudo realpath launchctl
+    export info='{"casks":[{"installed":"1","artifacts":[{"app":["Firefox.app"],"target":"/Users/alice/Old App.app"}]}]}'
+    sed 's|/run/current-system|${config.out}|' ${config.system.activationScripts.previousLoginItems.source} > previous
+    source ./previous
+    export oldUser oldItems
+    info=''${info/Old App/New App}
+    switch() { bash -eo pipefail ${config.system.activationScripts.loginItems.source} > args; }
+    switch
+    grep -Fx -- '--user=alice' args
+    grep -Fx '/Applications/My App.app' args
+    grep -Fx '/Users/alice/Old App.app' args
+    grep -Fx '/Users/alice/New App.app' args
+    (! offline=1 switch)
+    oldUser=bob switch
+    grep -Fx -- '--user=bob' args
+    info='{"casks":[{"installed":"1","artifacts":[{"app":["A.app"]},{"app":["B.app"]}]}]}'
+    (! switch 2> error)
+    grep -F 'system.openAtLogin' error
+    test ! -s args
 
     echo "checking that shell integration is absent by default" >&2
     (! grep 'brew shellenv' ${config.out}/etc/zshrc)

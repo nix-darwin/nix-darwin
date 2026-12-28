@@ -43,6 +43,7 @@
   ./system/etc.nix
   ./system/keyboard.nix
   ./system/launchd.nix
+  ./system/login-items.nix
   ./system/newsyslog.nix
   ./system/nvram.nix
   ./system/patches.nix
