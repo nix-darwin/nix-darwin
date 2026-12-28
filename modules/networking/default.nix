@@ -9,6 +9,16 @@ let
 
   onOff = cond: if cond then "on" else "off";
 
+  # Any `scutil --set`, even to the current value, makes configd rebuild the
+  # network state, which can break the DNS configuration of an active VPN.
+  setName =
+    key: name:
+    lib.optionalString (name != null) ''
+      if [ "$(scutil --get ${key} 2> /dev/null)" != ${lib.escapeShellArg name} ]; then
+        scutil --set ${key} ${lib.escapeShellArg name}
+      fi
+    '';
+
   setNetworkServices = lib.optionalString (cfg.knownNetworkServices != [ ]) ''
     networkservices=$(networksetup -listallnetworkservices)
     ${lib.concatMapStringsSep "\n" (srv: ''
@@ -204,15 +214,9 @@ in
     system.activationScripts.networking.text = ''
       echo "configuring networking..." >&2
 
-      ${lib.optionalString (cfg.computerName != null) ''
-        scutil --set ComputerName ${lib.escapeShellArg cfg.computerName}
-      ''}
-      ${lib.optionalString (cfg.hostName != null) ''
-        scutil --set HostName ${lib.escapeShellArg cfg.hostName}
-      ''}
-      ${lib.optionalString (cfg.localHostName != null) ''
-        scutil --set LocalHostName ${lib.escapeShellArg cfg.localHostName}
-      ''}
+      ${setName "ComputerName" cfg.computerName}
+      ${setName "HostName" cfg.hostName}
+      ${setName "LocalHostName" cfg.localHostName}
 
       ${setNetworkServices}
 
