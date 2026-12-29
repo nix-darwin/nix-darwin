@@ -35,6 +35,7 @@
   ./system/defaults/magicmouse.nix
   ./system/defaults/smb.nix
   ./system/defaults/SoftwareUpdate.nix
+  ./system/defaults/TextEdit.nix
   ./system/defaults/spaces.nix
   ./system/defaults/trackpad.nix
   ./system/defaults/universalaccess.nix

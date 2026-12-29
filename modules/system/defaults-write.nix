@@ -55,6 +55,7 @@ let
   ActivityMonitor = userDefaultsToList "com.apple.ActivityMonitor" cfg.ActivityMonitor;
   WindowManager = userDefaultsToList "com.apple.WindowManager" cfg.WindowManager;
   controlcenter = userDefaultsToList "~${config.system.primaryUser}/Library/Preferences/ByHost/com.apple.controlcenter" cfg.controlcenter;
+  TextEdit = userDefaultsToList "com.apple.TextEdit" cfg.TextEdit;
   CustomUserPreferences = flatten (
     mapAttrsToList (name: value: userDefaultsToList name value) cfg.CustomUserPreferences
   );
@@ -109,6 +110,7 @@ in
           "ActivityMonitor"
           "WindowManager"
           "controlcenter"
+          "TextEdit"
         ];
 
     system.activationScripts.defaults.text =
@@ -152,6 +154,7 @@ in
           CustomUserPreferences
           WindowManager
           controlcenter
+          TextEdit
         ]
         ''
           # Set defaults
@@ -179,6 +182,7 @@ in
           ${concatStringsSep "\n" CustomUserPreferences}
           ${concatStringsSep "\n" WindowManager}
           ${concatStringsSep "\n" controlcenter}
+          ${concatStringsSep "\n" TextEdit}
 
           ${optionalString (length dock > 0) ''
             echo >&2 "restarting Dock..."
