@@ -22,9 +22,9 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     - name: Install Nix
-      uses: cachix/install-nix-action@v30
+      uses: NixOS/nix-installer-action@525a109640dd0e2661aece85cabc342927c86c4e # v1.1.0
       with:
-        install_url: https://releases.nixos.org/nix/nix-${{ env.NIX_VERSION }}/install
+        installer-version: ${{ env.NIX_VERSION }}
     - run: nix flake check --no-update-lock-file
     - name: Test flake-parts Darwin module composition
       run: tests/test-darwin-modules.sh
@@ -103,9 +103,9 @@ jobs:
     - name: Get pinned Nixpkgs URL
       run: echo "NIXPKGS_URL=$(jq -r .nodes.nixpkgs.locked.url flake.lock)" >> "$GITHUB_ENV"
     - name: Install Nix
-      uses: cachix/install-nix-action@v30
+      uses: NixOS/nix-installer-action@525a109640dd0e2661aece85cabc342927c86c4e # v1.1.0
       with:
-        install_url: https://releases.nixos.org/nix/nix-${{ env.NIX_VERSION }}/install
+        installer-version: ${{ env.NIX_VERSION }}
     - name: Record known files after Nix installation
       run: bash scripts/record-known-files.sh
     - name: Install nix-darwin
@@ -122,6 +122,11 @@ jobs:
             's/darwinConfigurations."simple"/darwinConfigurations."'$(scutil --get LocalHostName)'"/g' \
             flake.nix
         popd
+
+        # The flake supplies the GitHub token. Back up the installer's CI
+        # settings so nix-darwin can take over the Nix configuration.
+        sudo mv /etc/nix/nix.custom.conf{,.before-nix-darwin}
+
         sudo nix run .#darwin-rebuild -- switch \
           --override-input nix-darwin . \
           --override-input nixpkgs "$NIXPKGS_URL"
