@@ -58,7 +58,7 @@ in
     system.maxStateVersion = mkOption {
       internal = true;
       type = types.int;
-      default = 7;
+      default = 8;
     };
 
     system.darwinLabel = mkOption {
