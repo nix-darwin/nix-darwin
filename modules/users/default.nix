@@ -283,9 +283,23 @@ in
           g=$(dscl . -read ${dsclGroup} PrimaryGroupID 2> /dev/null) || true
           g=''${g#PrimaryGroupID: }
           if [ -z "$g" ]; then
-            echo "creating group ${v.name}..." >&2
-            dscl . -create ${dsclGroup} PrimaryGroupID ${toString v.gid}
-            dscl . -create ${dsclGroup} RealName ${escapeShellArg v.description}
+            if dscl . -read ${dsclGroup} 2>/dev/null >/dev/null; then
+              echo "updating group ${v.name}..." >&2
+              conflict=$(dscacheutil -q group -a gid ${toString v.gid} 2>/dev/null | head -1) || true
+              if [ -n "$conflict" ]; then
+                printf >&2 '\e[1;31merror: cannot assign gid %s to group %s, it is already used by another group:\e[0m\n' ${toString v.gid} ${escapeShellArg v.name}
+                dscacheutil -q group -a gid ${toString v.gid} >&2
+                echo "Delete the conflicting group or choose a different gid." >&2
+                exit 1
+              fi
+              dscl /Local/Default -delete ${dsclGroup} 2>/dev/null || true
+              dscl . -create ${dsclGroup} PrimaryGroupID ${toString v.gid}
+              dscl . -create ${dsclGroup} RealName ${escapeShellArg v.description}
+            else
+              echo "creating group ${v.name}..." >&2
+              dscl . -create ${dsclGroup} PrimaryGroupID ${toString v.gid}
+              dscl . -create ${dsclGroup} RealName ${escapeShellArg v.description}
+            fi
             g=${toString v.gid}
           fi
 
