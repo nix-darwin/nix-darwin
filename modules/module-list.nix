@@ -63,6 +63,7 @@
   ./launchd
   ./power
   ./power/sleep.nix
+  ./power/ups.nix
   ./services/activate-system
   ./services/aerospace
   ./services/autossh.nix
