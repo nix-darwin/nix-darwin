@@ -1,0 +1,46 @@
+name: Manage backport labels
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  add_or_remove_label:
+    if: >
+      github.event.issue.pull_request
+      && (
+        (github.event.sender.login == github.event.issue.user.login)
+        || contains('OWNER,MEMBER', github.event.comment.author_association)
+      )
+      && (startsWith(github.event.comment.body, '/backport '))
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          set -xeuo pipefail
+
+          read -ra parts <<<"$COMMENT"
+          if ! [ "${parts[0]}" = "/backport" ]; then
+            echo "Comment doesn't start with /backport" | tee "$GITHUB_STEP_SUMMARY" >&2
+            exit 1
+          fi
+          if [ "${#parts[*]}" -eq 2 ]; then
+            action=add
+            label="backport nix-darwin-${parts[1]}"
+          else
+            if [ "${#parts[*]}" -eq 3 ] && [ "${parts[1]}" == "remove" ]; then
+              action=remove
+              label="backport nix-darwin-${parts[2]}"
+            else
+              echo "Only commands like '/backport 26.11' and '/backport remove 26.11' are supported" | tee "$GITHUB_STEP_SUMMARY" >&2
+              exit 1
+            fi
+          fi
+
+          gh pr edit -R ${{ github.event.repository.full_name }} --${action}-label="${label}" "$PR_NUMBER"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          COMMENT: ${{ github.event.comment.body }}
