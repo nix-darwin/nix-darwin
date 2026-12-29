@@ -13,6 +13,10 @@
     grep "launchctl load .* '/Library/LaunchAgents/org.nixos.bar.plist" ${config.out}/activate
     echo "checking launchd user agent load in /activate" >&2
     grep "sudo --user=test-launchd-user -- launchctl load .* ~test-launchd-user/Library/LaunchAgents/org.nixos.baz.plist" ${config.out}/activate
+    echo "checking stale services are removed before services are loaded" >&2
+    first() { grep -n -m1 -- "$1" ${config.out}/activate | cut -d: -f1; }
+    (( $(first 'echo "removing service') < $(first "launchctl load .* '/Library/LaunchAgents/org.nixos.bar.plist") ))
+    (( $(first 'echo "removing user service') < $(first "launchctl load .* ~test-launchd-user/Library/LaunchAgents/org.nixos.baz.plist") ))
     echo "checking LaunchAgents creation /activate" >&2
     grep "sudo --user=test-launchd-user -- mkdir -p ~test-launchd-user/Library/LaunchAgents" ${config.out}/activate
     echo "checking launchd user agent removal in /activate" >&2

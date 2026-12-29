@@ -114,9 +114,6 @@ in
 
       ${concatStringsSep "\n" (launchdVariables "" config.launchd.envVariables)}
 
-      ${concatMapStringsSep "\n" (attr: launchdActivation "LaunchAgents" attr.target) launchAgents}
-      ${concatMapStringsSep "\n" (attr: launchdActivation "LaunchDaemons" attr.target) launchDaemons}
-
       for f in /run/current-system/Library/LaunchAgents/*; do
         [[ -e "$f" ]] || break  # handle when directory is empty
         f=''${f#/run/current-system/Library/LaunchAgents/}
@@ -142,6 +139,9 @@ in
           fi
         fi
       done
+
+      ${concatMapStringsSep "\n" (attr: launchdActivation "LaunchAgents" attr.target) launchAgents}
+      ${concatMapStringsSep "\n" (attr: launchdActivation "LaunchDaemons" attr.target) launchDaemons}
     '';
 
     system.activationScripts.userLaunchd.text =
@@ -159,7 +159,6 @@ in
         ${optionalString (builtins.length userLaunchAgents > 0) ''
           sudo --user=${user} -- mkdir -p ~${user}/Library/LaunchAgents
         ''}
-        ${concatMapStringsSep "\n" (attr: userLaunchdActivation attr.target) userLaunchAgents}
       ''
       + ''
         # Remove user launchd services the new generation no longer has, even when it has none
@@ -175,6 +174,9 @@ in
             fi
           fi
         done
+      ''
+      + lib.optionalString (userLaunchAgents != [ ]) ''
+        ${concatMapStringsSep "\n" (attr: userLaunchdActivation attr.target) userLaunchAgents}
       '';
 
   };
