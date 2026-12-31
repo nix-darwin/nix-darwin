@@ -42,6 +42,22 @@ let
           apply = mapAttrs (n: v: if isList v then concatStringsSep ":" v else v);
         };
 
+        environmentFiles = mkOption {
+          type = types.listOf (types.either types.path types.str);
+          default = [ ];
+          example = [
+            "/run/secrets/my-service.env"
+            "-/etc/default/my-service"
+          ];
+          description = ''
+            Files to load environment variables from before starting the
+            service's main process, parsed with {manpage}`envfile(1)`.
+
+            Prefix a path with `-` to ignore it if the file does not exist.
+            Requires `command` or `script` to be set.
+          '';
+        };
+
         path = mkOption {
           type = types.listOf (types.either types.path types.str);
           default = [ ];
@@ -97,13 +113,30 @@ let
           ''
         );
 
-        serviceConfig.Label = mkDefault "${cfg.labelPrefix}.${name}";
-        serviceConfig.ProgramArguments = mkIf (config.command != "") [
-          "/bin/sh"
-          "-c"
-          "/bin/wait4path /nix/store && exec ${config.command}"
-        ];
-        serviceConfig.EnvironmentVariables = mkIf (env != { }) env;
+        serviceConfig = {
+          Label = mkDefault "${cfg.labelPrefix}.${name}";
+
+          ProgramArguments =
+            let
+              envFileChain = concatMapStrings (
+                f:
+                let
+                  fStr = toString f;
+                  optional = hasPrefix "-" fStr;
+                in
+                "${pkgs.execline}/bin/envfile ${optionalString optional "-I "}${
+                  escapeShellArg (if optional then removePrefix "-" fStr else fStr)
+                } "
+              ) config.environmentFiles;
+            in
+            mkIf (config.command != "") [
+              "/bin/sh"
+              "-c"
+              "/bin/wait4path /nix/store && exec ${envFileChain}${config.command}"
+            ];
+
+          EnvironmentVariables = mkIf (env != { }) env;
+        };
       };
     };
 in
@@ -217,6 +250,28 @@ in
   };
 
   config = {
+    assertions =
+      let
+        checkEnvFiles =
+          svcPrefix:
+          mapAttrsToList (
+            svcName: svcCfg: {
+              assertion = svcCfg.environmentFiles == [ ] || svcCfg.command != "";
+              message = "`${
+                showOption (
+                  svcPrefix
+                  ++ [
+                    svcName
+                    "environmentFiles"
+                  ]
+                )
+              }` requires `command` or `script` to be set.";
+            }
+          );
+      in
+      checkEnvFiles [ "launchd" "agents" ] cfg.agents
+      ++ checkEnvFiles [ "launchd" "daemons" ] cfg.daemons
+      ++ checkEnvFiles [ "launchd" "user" "agents" ] cfg.user.agents;
 
     system.requiresPrimaryUser =
       lib.map (
