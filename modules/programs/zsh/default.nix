@@ -241,13 +241,13 @@ in
 
       bindkey -e
 
+      ${optionalString cfg.enableGlobalCompInit "autoload -U compinit && compinit"}
+      ${optionalString cfg.enableBashCompletion "autoload -U bashcompinit && bashcompinit"}
+
       ${config.environment.interactiveShellInit}
       ${cfg.interactiveShellInit}
 
       ${cfg.promptInit}
-
-      ${optionalString cfg.enableGlobalCompInit "autoload -U compinit && compinit"}
-      ${optionalString cfg.enableBashCompletion "autoload -U bashcompinit && bashcompinit"}
 
       ${optionalString cfg.enableAutosuggestions "source ${pkgs.zsh-autosuggestions}/share/zsh-autosuggestions/zsh-autosuggestions.zsh"}
 
