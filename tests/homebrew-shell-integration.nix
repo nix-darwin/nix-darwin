@@ -20,6 +20,8 @@
 
     echo >&2 "checking zsh shell integration in /etc/zshrc"
     grep 'brew shellenv zsh' ${config.out}/etc/zshrc
+    echo >&2 "checking zsh completions in /etc/zshenv"
+    grep '${config.homebrew.prefix}/share/zsh/site-functions' ${config.out}/etc/zshenv
 
     echo >&2 "checking fish shell integration in /etc/fish/config.fish"
     grep 'brew shellenv fish' ${config.out}/etc/fish/config.fish

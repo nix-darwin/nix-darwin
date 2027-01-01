@@ -155,6 +155,7 @@ in
   tests.programs-tmux = makeTest ./tests/programs-tmux.nix;
   tests.programs-vim = makeTest ./tests/programs-vim.nix;
   tests.programs-zsh = makeTest ./tests/programs-zsh.nix;
+  tests.programs-zsh-compinit-order = makeTest ./tests/programs-zsh-compinit-order.nix;
   tests.programs-ssh-empty-known-hosts = makeTest ./tests/programs-ssh-empty-known-hosts.nix;
   tests.security-pki = makeTest ./tests/security-pki.nix;
   tests.security-sudo-admin-no-password = makeTest ./tests/security-sudo-admin-no-password.nix;

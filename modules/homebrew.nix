@@ -1051,6 +1051,10 @@ in
         fi
       '';
 
+      zsh.shellInit = mkIf cfg.enableZshIntegration ''
+        fpath=(${cfg.prefix}/share/zsh/site-functions $fpath)
+      '';
+
       zsh.interactiveShellInit = mkIf cfg.enableZshIntegration ''
         eval "$(${cfg.prefix}/bin/brew shellenv zsh)"
       '';
